@@ -55,8 +55,7 @@ export function AuthForm() {
       return;
     }
 
-    const next = searchParams.get('next');
-    const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
+    const safeNext = getSafeNextPath(searchParams.get('next'));
     router.push(safeNext);
     router.refresh();
   };
@@ -68,8 +67,7 @@ export function AuthForm() {
       setMessage('Google girişi için önce Supabase ve Google OAuth ayarları yapılmalı.');
       return;
     }
-    const next = searchParams.get('next');
-    const safeNext = next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
+    const safeNext = getSafeNextPath(searchParams.get('next'));
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(safeNext)}` },
