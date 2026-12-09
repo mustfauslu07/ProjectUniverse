@@ -18,3 +18,4 @@ backups/
 diagnose-project-universe-save-error*.ps1
 fix-project-universe-template-cards.ps1
 *.bak
+next-env.d.ts
