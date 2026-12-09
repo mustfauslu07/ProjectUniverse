@@ -10,6 +10,7 @@ export interface UniverseMemory {
   title: string;
   body: string;
   photo?: string;
+  photoAssetId?: string;
   photoAlt?: string;
   appearAt: number;
   sortOrder: number;
