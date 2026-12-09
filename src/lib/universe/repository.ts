@@ -30,6 +30,7 @@ type PublicUniversePayload = {
     event_date: string;
     title: string;
     body: string;
+    photo_asset_id: string | null;
     photo_alt: string | null;
     appear_at: number;
     sort_order: number;
@@ -56,6 +57,22 @@ export async function getUniverseBySlug(slug: string): Promise<UniverseConfig | 
   if (record.hosting_expires_at && new Date(record.hosting_expires_at).getTime() <= Date.now()) return null;
 
   const sortedMemories = [...(record.memories ?? [])].sort((a, b) => a.sort_order - b.sort_order);
+  const assetIds = sortedMemories.flatMap((memory) => memory.photo_asset_id ? [memory.photo_asset_id] : []);
+  const { data: mediaData, error: mediaError } = assetIds.length
+    ? await supabase.rpc('get_public_universe_media_paths', { p_asset_ids: assetIds })
+    : { data: [], error: null };
+  if (mediaError) return null;
+
+  const mediaEntries = Array.isArray(mediaData)
+    ? mediaData as Array<{ asset_id: string; storage_path: string }>
+    : [];
+  const signedResult = mediaEntries.length
+    ? await supabase.storage.from('universe-media').createSignedUrls(mediaEntries.map((item) => item.storage_path), 3600)
+    : { data: [], error: null };
+  if (signedResult.error) return null;
+
+  const signedByPath = new Map((signedResult.data ?? []).map((item) => [item.path, item.signedUrl]));
+  const signedByAsset = new Map(mediaEntries.map((item) => [item.asset_id, signedByPath.get(item.storage_path)]));
   return {
     id: record.id,
     experience: record.experience ?? 'cosmic-timeline',
@@ -88,7 +105,8 @@ export async function getUniverseBySlug(slug: string): Promise<UniverseConfig | 
       date: memory.event_date,
       title: memory.title,
       body: memory.body,
-      photo: undefined,
+      photo: memory.photo_asset_id ? signedByAsset.get(memory.photo_asset_id) : undefined,
+      photoAssetId: memory.photo_asset_id ?? undefined,
       photoAlt: memory.photo_alt ?? undefined,
       appearAt: Number(memory.appear_at),
       sortOrder: memory.sort_order,
