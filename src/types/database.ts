@@ -72,7 +72,11 @@ export type Database = {
     Views: Record<string, never>;
     Functions: {
       get_unlisted_universe_by_slug: { Args: { p_slug: string }; Returns: Json };
+      get_public_universe_media_paths: { Args: { p_asset_ids: string[] }; Returns: Json };
       save_universe_draft: { Args: { p_universe_id: string | null; p_universe_data: Json; p_memories: Json }; Returns: string };
+      register_universe_photo: { Args: { p_universe_id: string; p_storage_path: string; p_original_filename?: string | null }; Returns: string };
+      attach_universe_photos: { Args: { p_universe_id: string; p_attachments: Json }; Returns: undefined };
+      cleanup_universe_photo_assets: { Args: { p_universe_id: string; p_keep_asset_ids?: string[] }; Returns: string[] };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
