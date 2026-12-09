@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="740" viewBox="0 0 1200 740">
+<defs><radialGradient id="bg"><stop stop-color="#272033"/><stop offset="1" stop-color="#05060b"/></radialGradient><radialGradient id="glow"><stop stop-color="#fff5d9"/><stop offset=".28" stop-color="#e7c98c" stop-opacity=".55"/><stop offset="1" stop-color="#e7c98c" stop-opacity="0"/></radialGradient></defs>
+<rect width="1200" height="740" fill="url(#bg)"/>
+<g fill="#eee5d7" opacity=".8"><circle cx="130" cy="120" r="2"/><circle cx="290" cy="260" r="1.6"/><circle cx="980" cy="105" r="2"/><circle cx="1060" cy="420" r="1.5"/><circle cx="710" cy="180" r="1.4"/><circle cx="180" cy="590" r="1.2"/><circle cx="890" cy="610" r="1.8"/></g>
+<circle cx="600" cy="370" r="175" fill="url(#glow)"/>
+<path d="M180 600 C300 520 420 420 600 365" fill="none" stroke="#e7c98c" stroke-width="3" opacity=".85"/><path d="M1020 600 C900 520 780 420 600 365" fill="none" stroke="#f4eee4" stroke-width="3" opacity=".85"/>
+<circle cx="600" cy="365" r="8" fill="#fff8e8"/><text x="600" y="675" text-anchor="middle" fill="#e7c98c" font-family="Georgia,serif" font-size="27" letter-spacing="8">THE BEGINNING</text>
+</svg>

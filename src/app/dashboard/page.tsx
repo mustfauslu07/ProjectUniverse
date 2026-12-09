@@ -1,0 +1,76 @@
+import Link from 'next/link';
+import { redirect } from 'next/navigation';
+import { createServerSupabaseClient } from '@/lib/supabase/server';
+
+const experienceLabels = {
+  'cosmic-timeline': 'Cosmic Timeline',
+  'cinematic-story': 'Cinematic Story',
+  'memory-journal': 'Memory Journal',
+} as const;
+
+export default async function DashboardPage() {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+    return (
+      <main className="dashboard-shell"><div className="dashboard-inner">
+        <div className="eyebrow">Project Universe Studio</div><h1>Hesabın hazırlanıyor.</h1>
+        <p className="dashboard-note">Bulut taslaklarını kullanmak için önce Supabase bağlantısını yapılandırın ve veritabanı migration dosyalarını sırayla uygulayın.</p>
+        <div className="hero-actions"><Link className="primary-button" href="/studio">Universe Studio'yu dene</Link><Link className="secondary-button" href="/auth">Giriş sayfası</Link></div>
+      </div></main>
+    );
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/auth?next=%2Fdashboard');
+
+  const { data: universes, error } = await supabase
+    .from('universes')
+    .select('id, slug, title, experience, locale, status, updated_at')
+    .eq('owner_id', user.id)
+    .order('updated_at', { ascending: false });
+
+  return (
+    <main className="dashboard-shell">
+      <div className="dashboard-inner">
+        <div className="dashboard-topline">
+          <div><div className="eyebrow">Project Universe Studio</div><h1>Evrenlerin.</h1></div>
+          <Link className="dashboard-new-button" href="/studio?new=1">+ Yeni evren oluştur</Link>
+        </div>
+        <p className="dashboard-note">Hoş geldin, <strong>{user.email}</strong>. Buradan hesabına kaydettiğin evrenleri açabilir ve düzenlemeye devam edebilirsin.</p>
+
+        {error ? (
+          <section className="dashboard-panel dashboard-error">
+            <h2>Taslaklar yüklenemedi.</h2>
+            <p className="dashboard-note">Veritabanı tabloları veya migration'lar henüz hazır olmayabilir. Supabase SQL Editor'da 0001, 0002 ve 0003 dosyalarını sırayla kontrol edin.</p>
+            <small>{error.message}</small>
+          </section>
+        ) : universes && universes.length > 0 ? (
+          <section className="dashboard-project-list" aria-label="Kayıtlı evrenler">
+            {universes.map((universe) => (
+              <article className="dashboard-project-card" key={universe.id}>
+                <div className="dashboard-project-meta">
+                  <span>{experienceLabels[universe.experience]}</span>
+                  <span>{universe.locale.toUpperCase()}</span>
+                  <span className={`dashboard-project-status status-${universe.status}`}>{universe.status === 'draft' ? 'TASLAK' : universe.status === 'published' ? 'YAYINDA' : 'ARŞİV'}</span>
+                </div>
+                <h2>{universe.title}</h2>
+                <p>/{universe.slug}</p>
+                <div className="dashboard-project-footer">
+                  <small>Son düzenleme: {new Date(universe.updated_at).toLocaleDateString(universe.locale === 'tr' ? 'tr-TR' : 'en-US')}</small>
+                  <Link href={`/studio?universe=${encodeURIComponent(universe.id)}`}>Düzenlemeye devam et ↗</Link>
+                </div>
+              </article>
+            ))}
+          </section>
+        ) : (
+          <section className="dashboard-panel dashboard-empty">
+            <div className="dashboard-empty-mark">✦</div>
+            <h2>Henüz kayıtlı bir evrenin yok.</h2>
+            <p className="dashboard-note">Studio'da ilk hikâyeni oluşturup “Buluta kaydet” seçeneğini kullandığında burada görünecek.</p>
+            <Link className="primary-button" href="/studio?new=1">İlk evrenini oluştur</Link>
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}
