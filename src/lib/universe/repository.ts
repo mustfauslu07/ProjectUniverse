@@ -105,7 +105,7 @@ export async function getUniverseBySlug(slug: string): Promise<UniverseConfig | 
       date: memory.event_date,
       title: memory.title,
       body: memory.body,
-      photo: memory.photo_asset_id ? signedByAsset.get(memory.photo_asset_id) : undefined,
+      photo: memory.photo_asset_id ? signedByAsset.get(memory.photo_asset_id) ?? undefined : undefined,
       photoAssetId: memory.photo_asset_id ?? undefined,
       photoAlt: memory.photo_alt ?? undefined,
       appearAt: Number(memory.appear_at),

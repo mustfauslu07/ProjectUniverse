@@ -257,7 +257,7 @@ export function UniverseStudio() {
               date: memory.event_date,
               title: memory.title,
               body: memory.body,
-              photo: localPhotos.get(memory.id) ?? (memory.photo_asset_id ? signedByAsset.get(memory.photo_asset_id) : undefined),
+              photo: localPhotos.get(memory.id) ?? (memory.photo_asset_id ? signedByAsset.get(memory.photo_asset_id) ?? undefined : undefined),
               photoAssetId: memory.photo_asset_id ?? undefined,
               photoAlt: memory.photo_alt ?? '',
               appearAt: Number(memory.appear_at),
@@ -516,7 +516,7 @@ export function UniverseStudio() {
         ...universe, id: savedId,
         memories: universe.memories.map((memory) => {
           const assetId = attachmentRows.find((item) => item.memory_id === memory.id)?.asset_id;
-          return { ...memory, photoAssetId: assetId ?? undefined, photo: assetId ? refreshedSignedByAsset.get(assetId) : undefined };
+          return { ...memory, photoAssetId: assetId ?? undefined, photo: assetId ? refreshedSignedByAsset.get(assetId) ?? undefined : undefined };
         }),
       };
       const savedDraft: StudioDraft = { ...draft, universe: savedUniverse, savedAt: new Date().toISOString() };
