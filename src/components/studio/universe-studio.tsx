@@ -222,7 +222,9 @@ export function UniverseStudio() {
           const hasMatchingLocalDraft = current.universe.id === row.id;
           const localPhotos = new Map<string, string | undefined>();
           if (hasMatchingLocalDraft) {
-            current.universe.memories.forEach((memory) => localPhotos.set(memory.id, memory.photo));
+            current.universe.memories.forEach((memory) => {
+              if (memory.photo?.startsWith('data:image/')) localPhotos.set(memory.id, memory.photo);
+            });
           }
           const locale: Locale = row.locale;
           const loadedUniverse: UniverseConfig = {
