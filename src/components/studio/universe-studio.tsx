@@ -207,8 +207,17 @@ export function UniverseStudio() {
           .eq('universe_id', row.id)
           .order('sort_order', { ascending: true });
         if (memoriesError) throw memoriesError;
+        const { data: mediaRows, error: mediaError } = await supabase
+          .from('media_assets').select('id, storage_path').eq('universe_id', row.id).eq('media_kind', 'photo');
+        if (mediaError) throw mediaError;
+        const mediaPaths = mediaRows ?? [];
+        const signedResult = mediaPaths.length
+          ? await supabase.storage.from('universe-media').createSignedUrls(mediaPaths.map((asset) => asset.storage_path), 3600)
+          : { data: [], error: null };
+        if (signedResult.error) throw signedResult.error;
+        const signedByPath = new Map((signedResult.data ?? []).map((item) => [item.path, item.signedUrl]));
+        const signedByAsset = new Map(mediaPaths.map((asset) => [asset.id, signedByPath.get(asset.storage_path)]));
         if (cancelled) return;
-
         setDraft((current) => {
           const hasMatchingLocalDraft = current.universe.id === row.id;
           const localPhotos = new Map<string, string | undefined>();
@@ -246,7 +255,8 @@ export function UniverseStudio() {
               date: memory.event_date,
               title: memory.title,
               body: memory.body,
-              photo: localPhotos.get(memory.id),
+              photo: localPhotos.get(memory.id) ?? (memory.photo_asset_id ? signedByAsset.get(memory.photo_asset_id) : undefined),
+              photoAssetId: memory.photo_asset_id ?? undefined,
               photoAlt: memory.photo_alt ?? '',
               appearAt: Number(memory.appear_at),
               sortOrder: memory.sort_order,
@@ -346,8 +356,8 @@ export function UniverseStudio() {
       if (currentOtherPhotoBytes + dataUrl.length > MAX_LOCAL_DRAFT_CHARS) {
         throw new Error('Bu tarayıcıdaki demo taslağı için toplam fotoğraf boyutu yaklaşık 1,9 MB ile sınırlı. Daha küçük görseller deneyin.');
       }
-      updateMemory(id, { photo: dataUrl, photoAlt: file.name.replace(/\.[^.]+$/, '') });
-      setNotice('Fotoğraf taslağa eklendi. Henüz sunucuya yüklenmedi.');
+      updateMemory(id, { photo: dataUrl, photoAssetId: undefined, photoAlt: file.name.replace(/\.[^.]+$/, '') });
+      setNotice('Fotoğraf hazırlandı. Buluta kaydettiğinde özel depoya yüklenecek.');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Fotoğraf eklenemedi.');
       setNoticeError(true);
@@ -450,11 +460,64 @@ export function UniverseStudio() {
       if (saveError) throw saveError;
       if (typeof savedId !== 'string') throw new Error('Bulut kaydı tamamlandı ancak evren kimliği alınamadı.');
 
-      const savedDraft: StudioDraft = {
-        ...draft,
-        universe: { ...universe, id: savedId },
-        savedAt: new Date().toISOString(),
+      const attachmentRows: Array<{ memory_id: string; asset_id: string | null }> = [];
+      const memoriesWithAssets = [...universe.memories].sort((a, b) => a.sortOrder - b.sortOrder);
+      for (const memory of memoriesWithAssets) {
+        let assetId = memory.photoAssetId ?? null;
+        if (memory.photo?.startsWith('data:image/')) {
+          const blob = await (await fetch(memory.photo)).blob();
+          const storagePath = `${authData.user.id}/${savedId}/${makeId()}.jpg`;
+          const { error: uploadError } = await supabase.storage.from('universe-media').upload(storagePath, blob, {
+            contentType: 'image/jpeg', cacheControl: '3600', upsert: false,
+          });
+          if (uploadError) throw uploadError;
+          const { data: registeredId, error: registerError } = await supabase.rpc('register_universe_photo', {
+            p_universe_id: savedId, p_storage_path: storagePath, p_original_filename: memory.photoAlt || 'photo.jpg',
+          });
+          if (registerError) {
+            await supabase.storage.from('universe-media').remove([storagePath]);
+            throw registerError;
+          }
+          if (typeof registeredId !== 'string') throw new Error('Fotoğraf medya kimliği alınamadı.');
+          assetId = registeredId;
+        }
+        attachmentRows.push({ memory_id: memory.id, asset_id: assetId });
+      }
+
+      const { error: attachError } = await supabase.rpc('attach_universe_photos', {
+        p_universe_id: savedId, p_attachments: attachmentRows as unknown as Json,
+      });
+      if (attachError) throw attachError;
+
+      const keepAssetIds = attachmentRows.flatMap((item) => item.asset_id ? [item.asset_id] : []);
+      const { data: orphanPaths, error: cleanupError } = await supabase.rpc('cleanup_universe_photo_assets', {
+        p_universe_id: savedId, p_keep_asset_ids: keepAssetIds,
+      });
+      if (cleanupError) throw cleanupError;
+      if (orphanPaths?.length) {
+        const { error: removeError } = await supabase.storage.from('universe-media').remove(orphanPaths);
+        if (removeError) console.error('Project Universe orphan photo cleanup:', removeError);
+      }
+
+      const { data: refreshedMedia, error: refreshedMediaError } = await supabase
+        .from('media_assets').select('id, storage_path').eq('universe_id', savedId).eq('media_kind', 'photo');
+      if (refreshedMediaError) throw refreshedMediaError;
+      const refreshedPaths = refreshedMedia ?? [];
+      const refreshedSigned = refreshedPaths.length
+        ? await supabase.storage.from('universe-media').createSignedUrls(refreshedPaths.map((asset) => asset.storage_path), 3600)
+        : { data: [], error: null };
+      if (refreshedSigned.error) throw refreshedSigned.error;
+      const refreshedSignedByPath = new Map((refreshedSigned.data ?? []).map((item) => [item.path, item.signedUrl]));
+      const refreshedSignedByAsset = new Map(refreshedPaths.map((asset) => [asset.id, refreshedSignedByPath.get(asset.storage_path)]));
+
+      const savedUniverse: UniverseConfig = {
+        ...universe, id: savedId,
+        memories: universe.memories.map((memory) => {
+          const assetId = attachmentRows.find((item) => item.memory_id === memory.id)?.asset_id;
+          return { ...memory, photoAssetId: assetId ?? undefined, photo: assetId ? refreshedSignedByAsset.get(assetId) : undefined };
+        }),
       };
+      const savedDraft: StudioDraft = { ...draft, universe: savedUniverse, savedAt: new Date().toISOString() };
       setDraft(savedDraft);
       window.history.replaceState({}, '', `/studio?universe=${encodeURIComponent(savedId)}`);
       try {
@@ -462,7 +525,7 @@ export function UniverseStudio() {
       } catch {
         // The server save is already complete; a local cache failure must not report it as failed.
       }
-      setNotice('Taslak hesabınıza kaydedildi. Metin ve ayarlar bulutta; fotoğraflar şimdilik yalnızca bu tarayıcıda saklanıyor.');
+      setNotice('Taslak ve fotoğraflar özel bulut deposuna kaydedildi.');
       setNoticeError(false);
     } catch (error) {
       const errorObject = error !== null && typeof error === 'object'
@@ -566,7 +629,7 @@ setNoticeError(true);
             <a href="#memories">03 <span>Anılar</span></a>
             <a href="#settings">04 <span>Yayın ayarları</span></a>
           </nav>
-          <div className="studio-local-note"><span>ⓘ</span> Taslağı tarayıcıya kaydedebilir veya giriş yaparak metin ve ayarlarını hesabına aktarabilirsin. Fotoğraf yükleme buluta sonraki aşamada eklenecek.</div>
+          <div className="studio-local-note"><span>ⓘ</span> Fotoğraflar buluta kaydedildiğinde özel depoda tutulur; ziyaretçiler yalnızca yayınlanmış evrenlerdeki görsellere erişebilir.</div>
         </aside>
 
         <section className="studio-editor">
@@ -618,7 +681,7 @@ setNoticeError(true);
                     <label className="studio-field"><span>Fotoğraf açıklaması (alt metin)</span><input value={memory.photoAlt ?? ''} maxLength={140} onChange={(event) => updateMemory(memory.id, { photoAlt: event.target.value })} /></label>
                     <label className="studio-field"><span>Fotoğraf</span><span className="studio-upload-control"><input type="file" accept="image/*" onChange={(event) => void handlePhoto(memory.id, event)} disabled={photoBusyId === memory.id} /><small>{photoBusyId === memory.id ? 'Hazırlanıyor…' : memory.photo ? 'Fotoğraf değiştir' : 'Fotoğraf seç'}</small></span></label>
                   </div>
-                  {memory.photo ? <div className="studio-memory-photo-preview"><img src={memory.photo} alt={memory.photoAlt || memory.title} /><div><span>{memory.photoAlt || 'Yüklenen fotoğraf'}</span><button type="button" onClick={() => updateMemory(memory.id, { photo: undefined, photoAlt: '' })}>Fotoğrafı kaldır</button></div></div> : null}
+                  {memory.photo ? <div className="studio-memory-photo-preview"><img src={memory.photo} alt={memory.photoAlt || memory.title} /><div><span>{memory.photoAlt || 'Yüklenen fotoğraf'}</span><button type="button" onClick={() => updateMemory(memory.id, { photo: undefined, photoAssetId: undefined, photoAlt: '' })}>Fotoğrafı kaldır</button></div></div> : null}
                 </article>
               ))}
             </div>
@@ -638,7 +701,7 @@ setNoticeError(true);
           </section>
 
           <section className="studio-save-panel">
-            <div><span>{isUuid(universe.id) ? 'CLOUD DRAFT' : 'LOCAL DRAFT'}</span><strong>{universe.memories.length} anı · {formatBytes(imageBytes)} fotoğraf verisi</strong><small>Yerel kayıt fotoğrafları içerir; bulut kaydı bu aşamada metin ve ayarları saklar.</small></div>
+            <div><span>{isUuid(universe.id) ? 'CLOUD DRAFT' : 'LOCAL DRAFT'}</span><strong>{universe.memories.length} anı · {formatBytes(imageBytes)} fotoğraf verisi</strong><small>Bulut kaydı fotoğrafları özel depoya yükler ve anılarla güvenli biçimde eşleştirir.</small></div>
             <div className="studio-save-actions"><button type="button" className="studio-quiet-button" onClick={resetDraft}>Sıfırla</button><button type="button" className="studio-quiet-button" onClick={exportDraft}>JSON indir</button><button type="button" className="studio-preview-button" onClick={() => setPreviewOpen(true)}>Önizle ↗</button><button type="button" className="studio-save-button" onClick={saveDraft}>Yerel kaydet</button><button type="button" className="studio-cloud-save-button" onClick={saveDraftToCloud} disabled={cloudBusy || !ready}>{cloudBusy ? 'Bulut işlemi…' : 'Buluta kaydet ↗'}</button></div>
           </section>
           {notice ? <p className={`studio-notice ${noticeError ? 'is-error' : ''}`} role="status">{notice}{loginRequired ? <> <Link href="/auth?next=%2Fstudio">Giriş yap / hesap oluştur ↗</Link></> : null}</p> : null}
