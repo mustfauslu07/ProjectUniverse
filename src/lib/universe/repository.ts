@@ -67,7 +67,7 @@ export async function getUniverseBySlug(slug: string): Promise<UniverseConfig | 
     ? mediaData as Array<{ asset_id: string; storage_path: string }>
     : [];
   const signedResult = mediaEntries.length
-    ? await supabase.storage.from('universe-media').createSignedUrls(mediaEntries.map((item) => item.storage_path), 3600)
+    ? await supabase.storage.from('universe-media').createSignedUrls(mediaEntries.map((item) => item.storage_path), 600)
     : { data: [], error: null };
   if (signedResult.error) return null;
 

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { PublishControls } from '@/components/dashboard/publish-controls';
 
 const experienceLabels = {
   'cosmic-timeline': 'Cosmic Timeline',
@@ -25,7 +26,7 @@ export default async function DashboardPage() {
 
   const { data: universes, error } = await supabase
     .from('universes')
-    .select('id, slug, title, experience, locale, status, updated_at')
+    .select('id, slug, public_slug, title, experience, locale, status, updated_at')
     .eq('owner_id', user.id)
     .order('updated_at', { ascending: false });
 
@@ -36,12 +37,12 @@ export default async function DashboardPage() {
           <div><div className="eyebrow">Project Universe Studio</div><h1>Evrenlerin.</h1></div>
           <Link className="dashboard-new-button" href="/studio?new=1">+ Yeni evren oluştur</Link>
         </div>
-        <p className="dashboard-note">Hoş geldin, <strong>{user.email}</strong>. Buradan hesabına kaydettiğin evrenleri açabilir ve düzenlemeye devam edebilirsin.</p>
+        <p className="dashboard-note">Hoş geldin, <strong>{user.email}</strong>. Buradan hesabına kaydettiğin evrenleri açabilir, yayınlayabilir ve düzenlemeye devam edebilirsin.</p>
 
         {error ? (
           <section className="dashboard-panel dashboard-error">
             <h2>Taslaklar yüklenemedi.</h2>
-            <p className="dashboard-note">Veritabanı tabloları veya migration'lar henüz hazır olmayabilir. Supabase SQL Editor'da 0001, 0002 ve 0003 dosyalarını sırayla kontrol edin.</p>
+            <p className="dashboard-note">Veritabanı tabloları veya migration'lar henüz hazır olmayabilir. Supabase SQL Editor'da 0001–0009 dosyalarını sırayla kontrol edin.</p>
             <small>{error.message}</small>
           </section>
         ) : universes && universes.length > 0 ? (
@@ -54,10 +55,19 @@ export default async function DashboardPage() {
                   <span className={`dashboard-project-status status-${universe.status}`}>{universe.status === 'draft' ? 'TASLAK' : universe.status === 'published' ? 'YAYINDA' : 'ARŞİV'}</span>
                 </div>
                 <h2>{universe.title}</h2>
-                <p>/{universe.slug}</p>
+                {universe.status === 'published' && universe.public_slug ? (
+                  <p>Bağlantı: <Link href={`/u/${encodeURIComponent(universe.public_slug)}`}>/u/{universe.public_slug} ↗</Link></p>
+                ) : (
+                  <p>/{universe.slug}</p>
+                )}
+                <PublishControls universeId={universe.id} status={universe.status} />
                 <div className="dashboard-project-footer">
                   <small>Son düzenleme: {new Date(universe.updated_at).toLocaleDateString(universe.locale === 'tr' ? 'tr-TR' : 'en-US')}</small>
-                  <Link href={`/studio?universe=${encodeURIComponent(universe.id)}`}>Düzenlemeye devam et ↗</Link>
+                  {universe.status === 'draft' ? (
+                    <Link href={`/studio?universe=${encodeURIComponent(universe.id)}`}>Düzenlemeye devam et ↗</Link>
+                  ) : universe.status === 'published' ? (
+                    <small>Düzenlemek için önce yayından kaldırın.</small>
+                  ) : null}
                 </div>
               </article>
             ))}

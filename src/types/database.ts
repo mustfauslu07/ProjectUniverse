@@ -12,7 +12,7 @@ export type Database = {
     Tables: {
       universes: Table<
         {
-          id: string; owner_id: string; slug: string; experience: 'cosmic-timeline' | 'cinematic-story' | 'memory-journal'; locale: 'tr' | 'en'; title: string;
+          id: string; owner_id: string; slug: string; public_slug: string | null; experience: 'cosmic-timeline' | 'cinematic-story' | 'memory-journal'; locale: 'tr' | 'en'; title: string;
           intro_eyebrow: string; intro_line_one: string; intro_line_two: string; enter_label: string;
           person_one_label: string; person_two_label: string; meeting_date: string; meeting_caption: string;
           memories_label: string; scroll_hint: string; theme: Json; comet_duration: number;
@@ -22,7 +22,7 @@ export type Database = {
           created_at: string; updated_at: string;
         },
         {
-          id?: string; owner_id: string; slug: string; experience?: 'cosmic-timeline' | 'cinematic-story' | 'memory-journal'; locale?: 'tr' | 'en'; title: string;
+          id?: string; owner_id: string; slug: string; public_slug?: string | null; experience?: 'cosmic-timeline' | 'cinematic-story' | 'memory-journal'; locale?: 'tr' | 'en'; title: string;
           intro_eyebrow?: string; intro_line_one?: string; intro_line_two?: string; enter_label?: string;
           person_one_label?: string; person_two_label?: string; meeting_date?: string; meeting_caption?: string;
           memories_label?: string; scroll_hint?: string; theme?: Json; comet_duration?: number;
@@ -73,6 +73,8 @@ export type Database = {
     Functions: {
       get_unlisted_universe_by_slug: { Args: { p_slug: string }; Returns: Json };
       get_public_universe_media_paths: { Args: { p_asset_ids: string[] }; Returns: Json };
+      publish_universe: { Args: { p_universe_id: string }; Returns: string };
+      unpublish_universe: { Args: { p_universe_id: string }; Returns: undefined };
       save_universe_draft: { Args: { p_universe_id: string | null; p_universe_data: Json; p_memories: Json }; Returns: string };
       register_universe_photo: { Args: { p_universe_id: string; p_storage_path: string; p_original_filename?: string | null }; Returns: string };
       attach_universe_photos: { Args: { p_universe_id: string; p_attachments: Json }; Returns: undefined };
