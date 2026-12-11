@@ -9,8 +9,7 @@ import { UniversePreview } from '@/components/studio/universe-preview';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import type { Json } from '@/types/json';
 
-const STORAGE_KEY = 'project-universe:studio-draft:v1';
-const MAX_LOCAL_DRAFT_CHARS = 1_900_000;
+const MAX_DRAFT_IMAGE_CHARS = 1_900_000;
 
 type StudioDraft = {
   universe: UniverseConfig;
@@ -154,20 +153,6 @@ export function UniverseStudio() {
   );
 
   useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const isNewProject = params.get('new') === '1';
-      const stored = isNewProject ? null : window.localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as StudioDraft;
-        if (parsed?.universe?.memories && parsed.universe.experience) {
-          setDraft(parsed);
-        }
-      }
-    } catch {
-      setNotice('Önceki taslak okunamadı. Yeni bir taslakla devam edebilirsiniz.');
-      setNoticeError(true);
-    }
     setReady(true);
   }, []);
 
@@ -355,7 +340,7 @@ export function UniverseStudio() {
       const currentOtherPhotoBytes = universe.memories
         .filter((memory) => memory.id !== id)
         .reduce((total, memory) => total + (memory.photo?.length ?? 0), 0);
-      if (currentOtherPhotoBytes + dataUrl.length > MAX_LOCAL_DRAFT_CHARS) {
+      if (currentOtherPhotoBytes + dataUrl.length > MAX_DRAFT_IMAGE_CHARS) {
         throw new Error('Bu tarayıcıdaki demo taslağı için toplam fotoğraf boyutu yaklaşık 1,9 MB ile sınırlı. Daha küçük görseller deneyin.');
       }
       updateMemory(id, { photo: dataUrl, photoAssetId: undefined, photoAlt: file.name.replace(/\.[^.]+$/, '') });
@@ -365,22 +350,6 @@ export function UniverseStudio() {
       setNoticeError(true);
     } finally {
       setPhotoBusyId(null);
-    }
-  };
-
-  const saveDraft = () => {
-    try {
-      const payload: StudioDraft = { ...draft, savedAt: new Date().toISOString() };
-      const serialized = JSON.stringify(payload);
-      if (serialized.length > MAX_LOCAL_DRAFT_CHARS) {
-        throw new Error('Taslak tarayıcıda saklanamayacak kadar büyük. Fotoğrafları küçültün veya bazılarını kaldırın.');
-      }
-      window.localStorage.setItem(STORAGE_KEY, serialized);
-      setNotice('Taslak bu tarayıcıya kaydedildi. Supabase hesabına henüz senkronize edilmedi.');
-      setNoticeError(false);
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Taslak kaydedilemedi.');
-      setNoticeError(true);
     }
   };
 
@@ -522,11 +491,6 @@ export function UniverseStudio() {
       const savedDraft: StudioDraft = { ...draft, universe: savedUniverse, savedAt: new Date().toISOString() };
       setDraft(savedDraft);
       window.history.replaceState({}, '', `/studio?universe=${encodeURIComponent(savedId)}`);
-      try {
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(savedDraft));
-      } catch {
-        // The server save is already complete; a local cache failure must not report it as failed.
-      }
       setNotice('Taslak ve fotoğraflar özel bulut deposuna kaydedildi.');
       setNoticeError(false);
     } catch (error) {
@@ -564,7 +528,6 @@ setNoticeError(true);
 
   const resetDraft = () => {
     if (!window.confirm('Mevcut taslağı silip örnek bilgilerle yeniden başlatmak istiyor musunuz?')) return;
-    window.localStorage.removeItem(STORAGE_KEY);
     setDraft(createInitialDraft());
     window.history.replaceState({}, '', '/studio?new=1');
     setNotice('Yeni örnek taslak oluşturuldu.');
@@ -703,8 +666,8 @@ setNoticeError(true);
           </section>
 
           <section className="studio-save-panel">
-            <div><span>{isUuid(universe.id) ? 'CLOUD DRAFT' : 'LOCAL DRAFT'}</span><strong>{universe.memories.length} anı · {formatBytes(imageBytes)} fotoğraf verisi</strong><small>Bulut kaydı fotoğrafları özel depoya yükler ve anılarla güvenli biçimde eşleştirir.</small></div>
-            <div className="studio-save-actions"><button type="button" className="studio-quiet-button" onClick={resetDraft}>Sıfırla</button><button type="button" className="studio-quiet-button" onClick={exportDraft}>JSON indir</button><button type="button" className="studio-preview-button" onClick={() => setPreviewOpen(true)}>Önizle ↗</button><button type="button" className="studio-save-button" onClick={saveDraft}>Yerel kaydet</button><button type="button" className="studio-cloud-save-button" onClick={saveDraftToCloud} disabled={cloudBusy || !ready}>{cloudBusy ? 'Bulut işlemi…' : 'Buluta kaydet ↗'}</button></div>
+            <div><span>{isUuid(universe.id) ? 'CLOUD DRAFT' : 'NEW DRAFT'}</span><strong>{universe.memories.length} anı · {formatBytes(imageBytes)} fotoğraf verisi</strong><small>Bulut kaydı fotoğrafları özel depoya yükler ve anılarla güvenli biçimde eşleştirir.</small></div>
+            <div className="studio-save-actions"><button type="button" className="studio-quiet-button" onClick={resetDraft}>Sıfırla</button><button type="button" className="studio-quiet-button" onClick={exportDraft}>JSON indir</button><button type="button" className="studio-preview-button" onClick={() => setPreviewOpen(true)}>Önizle ↗</button><button type="button" className="studio-cloud-save-button" onClick={saveDraftToCloud} disabled={cloudBusy || !ready}>{cloudBusy ? 'Bulut işlemi…' : 'Buluta kaydet ↗'}</button></div>
           </section>
           {notice ? <p className={`studio-notice ${noticeError ? 'is-error' : ''}`} role="status">{notice}{loginRequired ? <> <Link href="/auth?next=%2Fstudio">Giriş yap / hesap oluştur ↗</Link></> : null}</p> : null}
           {!ready ? <p className="studio-notice">Önceki taslak yükleniyor…</p> : null}

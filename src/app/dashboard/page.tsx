@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { PublishControls } from '@/components/dashboard/publish-controls';
+import { DashboardSignOutButton } from '@/components/dashboard/sign-out-button';
 
 const experienceLabels = {
   'cosmic-timeline': 'Cosmic Timeline',
@@ -35,7 +36,10 @@ export default async function DashboardPage() {
       <div className="dashboard-inner">
         <div className="dashboard-topline">
           <div><div className="eyebrow">Project Universe Studio</div><h1>Evrenlerin.</h1></div>
-          <Link className="dashboard-new-button" href="/studio?new=1">+ Yeni evren oluştur</Link>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <DashboardSignOutButton />
+            <Link className="dashboard-new-button" href="/studio?new=1">+ Yeni evren oluştur</Link>
+          </div>
         </div>
         <p className="dashboard-note">Hoş geldin, <strong>{user.email}</strong>. Buradan hesabına kaydettiğin evrenleri açabilir, yayınlayabilir ve düzenlemeye devam edebilirsin.</p>
 
