@@ -7,11 +7,12 @@ import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 type PublishControlsProps = {
   universeId: string;
   status: 'draft' | 'published' | 'archived';
+  hostingExpired?: boolean;
 };
 
 type RpcName = 'publish_universe' | 'unpublish_universe';
 
-export function PublishControls({ universeId, status }: PublishControlsProps) {
+export function PublishControls({ universeId, status, hostingExpired = false }: PublishControlsProps) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -47,10 +48,12 @@ export function PublishControls({ universeId, status }: PublishControlsProps) {
     <div className="dashboard-publish">
       {status === 'draft' ? (
         <>
-          <button type="button" className="primary-button" disabled={busy} onClick={() => void run('publish_universe')}>
+          <button type="button" className="primary-button" disabled={busy || hostingExpired} onClick={() => void run('publish_universe')}>
             {busy ? 'İşleniyor…' : 'Yayınla'}
           </button>
-          <small>Yayınlanan sürüm, buluta en son kaydedilen taslaktır.</small>
+          {hostingExpired
+            ? <small>{'Yay\u0131n s\u00FCresi dolmu\u015F. S\u00FCre yenileme \u00F6zelli\u011Fi hen\u00FCz kullan\u0131ma a\u00E7\u0131k de\u011Fil.'}</small>
+            : <small>Yayınlanan sürüm, buluta en son kaydedilen taslaktır.</small>}
         </>
       ) : (
         <button type="button" className="secondary-button" disabled={busy} onClick={() => void run('unpublish_universe')}>
