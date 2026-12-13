@@ -26,6 +26,9 @@ export default async function DashboardPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect('/auth?next=%2Fdashboard');
 
+  const adminUserIds = (process.env.ADMIN_USER_IDS ?? '').split(',').map((value) => value.trim()).filter(Boolean);
+  const isAdmin = adminUserIds.includes(user.id);
+
   const { data: universes, error } = await supabase
     .from('universes')
     .select('id, slug, public_slug, title, experience, locale, status, access_mode, hosting_expires_at, updated_at')
@@ -47,6 +50,7 @@ export default async function DashboardPage() {
           <div><div className="eyebrow">Project Universe Studio</div><h1>Evrenlerin.</h1></div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
             <Link className="dashboard-new-button" href="/account">Hesap ayarları</Link>
+            {isAdmin ? <Link className="dashboard-new-button" href="/admin">Yönetim paneli</Link> : null}
             <DashboardSignOutButton />
             <Link className="dashboard-new-button" href="/studio?new=1">+ Yeni evren oluştur</Link>
           </div>
