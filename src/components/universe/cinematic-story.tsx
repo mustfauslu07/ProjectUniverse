@@ -30,10 +30,27 @@ export function CinematicStoryExperience({ universe }: ExperienceProps) {
 
   useEffect(() => {
     if (!started) return;
-    const timers = memories.map((memory) => window.setTimeout(() => {
-      setRevealedIds((current) => current.includes(memory.id) ? current : [...current, memory.id]);
-    }, Math.max(0, memory.appearAt) * 1000));
-    return () => timers.forEach(window.clearTimeout);
+    const root = document.querySelector('.cinematic-story-content');
+    if (!root) return;
+    const targets = root.querySelectorAll<HTMLElement>('[data-memory-id]');
+    if (!('IntersectionObserver' in window)) {
+      setRevealedIds(memories.map((memory) => memory.id));
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.getAttribute('data-memory-id');
+        if (id) {
+          setRevealedIds((current) => current.includes(id) ? current : [...current, id]);
+        }
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.14, rootMargin: '0px 0px -8% 0px' });
+
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
   }, [started, memories]);
 
   const begin = async () => {
@@ -69,7 +86,7 @@ export function CinematicStoryExperience({ universe }: ExperienceProps) {
         <div className="cinematic-cover-copy">
           <span className="experience-kicker">{universe.introEyebrow}</span>
           <h1>{universe.introLineOne}<br /><em>{universe.introLineTwo}</em></h1>
-          <p>{isTr ? 'Bazı anlar geçip gitmez. Bir hikâyeye dönüşür.' : 'Some moments never fade. They become a story.'}</p>
+          <p>{isTr ? `${memories.length} anı, tek bir hikâyenin farklı zamanları.` : `${memories.length} memories, different moments in one shared story.`}</p>
           <button type="button" className="cinematic-begin" onClick={begin}>{universe.enterLabel}<span>↗</span></button>
         </div>
         <div className="cinematic-cover-index">01 <i /> {isTr ? 'HİKÂYENİN BAŞLANGICI' : 'THE BEGINNING'}</div>
@@ -87,12 +104,11 @@ export function CinematicStoryExperience({ universe }: ExperienceProps) {
           {memories.map((memory, index) => {
             const visible = revealedIds.includes(memory.id);
             return (
-              <article className={`cinematic-chapter ${index % 2 ? 'is-reversed' : ''} ${visible ? 'is-revealed' : 'is-pending'}`} key={memory.id}>
+              <article className={`cinematic-chapter ${index % 2 ? 'is-reversed' : ''} ${index === 0 ? 'is-featured' : ''} ${visible ? 'is-revealed' : 'is-pending'}`} key={memory.id} data-memory-id={memory.id}>
                 <div className="cinematic-chapter-marker"><span>{String(index + 1).padStart(2, '0')}</span></div>
-                <button type="button" className="cinematic-chapter-photo" onClick={() => visible && setSelectedMemory(memory)} disabled={!visible} aria-label={`${memory.title} — ${isTr ? 'Anıyı aç' : 'Open memory'}`}>
+                <button type="button" className="cinematic-chapter-photo" onClick={() => setSelectedMemory(memory)} aria-label={`${memory.title} — ${isTr ? 'Anıyı aç' : 'Open memory'}`}>
                   {memory.photo ? <img src={memory.photo} alt={memory.photoAlt || memory.title} loading="lazy" /> : <div className="cinematic-photo-placeholder">✦</div>}
                   <span className="cinematic-photo-overlay">{isTr ? 'ANIYI KEŞFET' : 'EXPLORE MEMORY'} ↗</span>
-                  {!visible ? <span className="cinematic-pending-label">{isTr ? 'Bu anı zamanı geldiğinde açılacak' : 'This memory will unfold in time'}</span> : null}
                 </button>
                 <div className="cinematic-chapter-copy">
                   <span className="cinematic-date">{memory.date}</span>
@@ -107,7 +123,7 @@ export function CinematicStoryExperience({ universe }: ExperienceProps) {
 
         <footer className="cinematic-ending">
           <span className="experience-kicker">{isTr ? 'HİKÂYEMİZ DEVAM EDİYOR' : 'OUR STORY CONTINUES'}</span>
-          <h2>{isTr ? 'En güzel bölüm, henüz yazılmadı.' : 'The best chapter is yet to come.'}</h2>
+          <h2>{isTr ? `${memories.length} anı geride kaldı; hikâyeniz burada bitmiyor.` : `${memories.length} memories so far; your story continues beyond this page.`}</h2>
           <p>{universe.title}</p>
         </footer>
       </div>
