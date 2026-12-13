@@ -9,6 +9,7 @@ type UniverseShareToolsProps = {
   siteUrl: string;
   accessMode: 'unlisted' | 'password';
   locale: 'tr' | 'en';
+  senderName?: string;
 };
 
 export function UniverseShareTools({
@@ -17,6 +18,7 @@ export function UniverseShareTools({
   siteUrl,
   accessMode,
   locale,
+  senderName = '',
 }: UniverseShareToolsProps) {
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [currentOrigin, setCurrentOrigin] = useState('');
@@ -145,6 +147,7 @@ export function UniverseShareTools({
               <h4>{title}</h4>
               <p>{message.trim() || (tr ? 'Birlikte biriktirdiğiniz anlara küçük bir yolculuk.' : 'A little journey through your memories together.')}</p>
               {qrDataUrl ? <img className="universe-share-qr-image" src={qrDataUrl} alt={tr ? 'Kalıcı evren bağlantısının QR kodu' : 'QR code for the permanent universe link'} /> : <div className="universe-share-qr-placeholder">{tr ? (siteUrl ? 'QR hazırlanıyor…' : 'Alan adı bağlanınca QR burada') : (siteUrl ? 'Preparing QR…' : 'QR appears after domain setup')}</div>}
+              {senderName.trim() ? <small className="universe-share-card-sender">Hazırlayan: {senderName}</small> : null}
               <span className="universe-share-scan-caption">{tr ? 'KAMERANI AÇ · EVRENİ KEŞFET' : 'OPEN YOUR CAMERA · EXPLORE'}</span>
               <span className="universe-share-card-footer">PROJECT UNIVERSE · {tr ? 'BİRLİKTE BİR HİKÂYE' : 'A STORY TOGETHER'}</span>
             </div>

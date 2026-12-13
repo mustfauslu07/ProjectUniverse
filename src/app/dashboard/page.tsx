@@ -32,6 +32,12 @@ export default async function DashboardPage() {
     .eq('owner_id', user.id)
     .order('updated_at', { ascending: false });
 
+  const { data: profile } = await supabase
+    .from('customer_profiles')
+    .select('full_name, phone')
+    .eq('user_id', user.id)
+    .maybeSingle();
+
   const publicSiteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/+$/, '');
 
   return (
@@ -40,11 +46,12 @@ export default async function DashboardPage() {
         <div className="dashboard-topline">
           <div><div className="eyebrow">Project Universe Studio</div><h1>Evrenlerin.</h1></div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <Link className="dashboard-new-button" href="/account">Hesap ayarları</Link>
             <DashboardSignOutButton />
             <Link className="dashboard-new-button" href="/studio?new=1">+ Yeni evren oluştur</Link>
           </div>
         </div>
-        <p className="dashboard-note">Hoş geldin, <strong>{user.email}</strong>. Buradan hesabına kaydettiğin evrenleri açabilir, yayınlayabilir ve düzenlemeye devam edebilirsin.</p>
+        <p className="dashboard-note">Hoş geldin, <strong>{profile?.full_name || user.email}</strong>. Buradan hesabına kaydettiğin evrenleri açabilir, yayınlayabilir ve düzenlemeye devam edebilirsin.</p>
 
         {error ? (
           <section className="dashboard-panel dashboard-error">
@@ -96,6 +103,7 @@ export default async function DashboardPage() {
                     siteUrl={publicSiteUrl}
                     accessMode={universe.access_mode}
                     locale={universe.locale}
+                    senderName={profile?.full_name ?? ''}
                   />
                 ) : null}
                 <div className="dashboard-project-footer">

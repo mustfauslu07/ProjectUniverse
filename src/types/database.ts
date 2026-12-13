@@ -10,7 +10,11 @@ type Table<Row, Insert, Update = Partial<Insert>> = {
 export type Database = {
   public: {
     Tables: {
-      universes: Table<
+      customer_profiles: Table<
+        { user_id: string; full_name: string; phone: string; created_at: string; updated_at: string },
+        { user_id: string; full_name?: string; phone?: string },
+        { full_name?: string; phone?: string }
+      >;      universes: Table<
         {
           id: string; owner_id: string; slug: string; public_slug: string | null; experience: 'cosmic-timeline' | 'cinematic-story' | 'memory-journal'; locale: 'tr' | 'en'; title: string;
           intro_eyebrow: string; intro_line_one: string; intro_line_two: string; enter_label: string;
