@@ -29,10 +29,27 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
 
   useEffect(() => {
     if (!opened) return;
-    const timers = memories.map((memory) => window.setTimeout(() => {
-      setRevealedIds((current) => current.includes(memory.id) ? current : [...current, memory.id]);
-    }, Math.max(0, memory.appearAt) * 1000));
-    return () => timers.forEach(window.clearTimeout);
+    const root = document.querySelector('.journal-pages');
+    if (!root) return;
+    const targets = root.querySelectorAll<HTMLElement>('[data-memory-id]');
+    if (!('IntersectionObserver' in window)) {
+      setRevealedIds(memories.map((memory) => memory.id));
+      return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        const id = entry.target.getAttribute('data-memory-id');
+        if (id) {
+          setRevealedIds((current) => current.includes(id) ? current : [...current, id]);
+        }
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -7% 0px' });
+
+    targets.forEach((target) => observer.observe(target));
+    return () => observer.disconnect();
   }, [opened, memories]);
 
   const openJournal = async () => {
@@ -75,25 +92,24 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
         <div className="journal-intro-note">
           <span>{isTr ? 'İLK SAYFA' : 'THE FIRST PAGE'}</span>
           <h2>{universe.title}</h2>
-          <p>{isTr ? 'Bazı anılar fotoğraflardan fazlasıdır. Onlar, dönüp dönüp okumak istediğimiz küçük hikâyelerdir.' : 'Some memories are more than photographs. They are little stories we want to return to, again and again.'}</p>
+          <p>{isTr ? `Bu defterde ${memories.length} anı bir araya geliyor. Her birinin kendine ait bir günü, bir fotoğrafı ve anlatılacak bir tarafı var.` : `${memories.length} moments gathered in one place, each with its own day, photograph and story.`}</p>
         </div>
 
         <div className="journal-memory-grid">
           {memories.map((memory, index) => {
             const visible = revealedIds.includes(memory.id);
             return (
-              <article className={`journal-memory ${index % 2 ? 'is-tilted-left' : 'is-tilted-right'} ${visible ? 'is-revealed' : 'is-pending'}`} key={memory.id}>
-                <button type="button" className="journal-polaroid" onClick={() => visible && setSelectedMemory(memory)} disabled={!visible}>
+              <article className={`journal-memory ${index % 2 ? 'is-tilted-left' : 'is-tilted-right'} ${index === 0 ? 'is-featured' : ''} ${visible ? 'is-revealed' : 'is-pending'}`} key={memory.id} data-memory-id={memory.id}>
+                <button type="button" className="journal-polaroid" onClick={() => setSelectedMemory(memory)}>
                   <div className="journal-polaroid-photo">
                     {memory.photo ? <img src={memory.photo} alt={memory.photoAlt || memory.title} loading="lazy" /> : <span>✦</span>}
-                    {!visible ? <span className="journal-pending">{isTr ? 'Birazdan…' : 'Coming soon…'}</span> : null}
                   </div>
                   <span className="journal-polaroid-caption">{memory.title}</span>
                 </button>
                 <div className="journal-memory-note">
                   <span>{memory.date}</span>
                   <p>{memory.body}</p>
-                  <i>✧</i>
+                  <i>{String(index + 1).padStart(2, '0')} / {String(memories.length).padStart(2, '0')}</i>
                 </div>
               </article>
             );
@@ -103,7 +119,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
         <footer className="journal-last-page">
           <div>✦</div>
           <span>{isTr ? 'SONSUZA DEK' : 'TO INFINITY'}</span>
-          <h2>{isTr ? 'Bu defterin sayfaları bitse de hikâye devam eder.' : 'Even when these pages end, the story goes on.'}</h2>
+          <h2>{isTr ? `${memories.length} küçük anı. Hepsini bir araya getiren tek bir hikâye.` : `${memories.length} small memories, held together by one story.`}</h2>
           <small>{universe.meetingDate}</small>
         </footer>
       </div>
