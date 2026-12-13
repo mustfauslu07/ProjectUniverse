@@ -1,6 +1,7 @@
-import { demoUniverses } from './demo-data';
+﻿import { demoUniverses } from './demo-data';
 import type { UniverseConfig, UniverseMemory } from '@/types/universe';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { hashAccessToken } from '@/lib/universe/access';
 
 type PublicUniversePayload = {
   id: string;
@@ -22,7 +23,7 @@ type PublicUniversePayload = {
   comet_duration: number;
   music_url: string | null;
   music_enabled: boolean;
-  access_mode: 'unlisted';
+  access_mode: 'unlisted' | 'password';
   status: 'published';
   hosting_expires_at: string | null;
   memories: Array<{
@@ -37,12 +38,21 @@ type PublicUniversePayload = {
   }>;
 };
 
+export async function isPasswordProtectedUniverse(slug: string): Promise<boolean> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
+    return false;
+  }
+
+  const supabase = await createServerSupabaseClient();
+  const { data, error } = await supabase.rpc('is_password_protected_universe', { p_public_slug: slug });
+  return !error && data === true;
+}
+
 /**
- * Public read path. Demo slugs always work locally. Real public universes are fetched
- * through a narrow SQL RPC so anonymous visitors cannot list every unlisted customer
- * record by querying the base tables directly.
+ * Public read path. Unlisted universes are public by link. Password universes
+ * are returned only when the caller supplies a valid, unexpired access token.
  */
-export async function getUniverseBySlug(slug: string): Promise<UniverseConfig | null> {
+export async function getUniverseBySlug(slug: string, accessToken?: string): Promise<UniverseConfig | null> {
   if (Object.prototype.hasOwnProperty.call(demoUniverses, slug)) return demoUniverses[slug];
 
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
@@ -50,14 +60,16 @@ export async function getUniverseBySlug(slug: string): Promise<UniverseConfig | 
   }
 
   const supabase = await createServerSupabaseClient();
-  const { data, error } = await supabase.rpc('get_unlisted_universe_by_slug', { p_slug: slug });
+  const { data, error } = await supabase.rpc('get_universe_by_slug', {
+    p_slug: slug,
+    p_session_token_hash: accessToken ? hashAccessToken(accessToken) : null,
+  });
   if (error || !data) return null;
 
   const record = data as unknown as PublicUniversePayload;
   if (record.hosting_expires_at && new Date(record.hosting_expires_at).getTime() <= Date.now()) return null;
 
   const sortedMemories = [...(record.memories ?? [])].sort((a, b) => a.sort_order - b.sort_order);
-  // Photo URLs are resolved on demand by /api/media/[assetId].
   return {
     id: record.id,
     experience: record.experience ?? 'cosmic-timeline',
@@ -83,13 +95,16 @@ export async function getUniverseBySlug(slug: string): Promise<UniverseConfig | 
     accessMode: record.access_mode,
     status: record.status,
     hostingExpiresAt: record.hosting_expires_at,
-    // The media route checks current access and creates a fresh short-lived URL per request.
     memories: sortedMemories.map((memory): UniverseMemory => ({
       id: memory.id,
       date: memory.event_date,
       title: memory.title,
       body: memory.body,
-      photo: memory.photo_asset_id ? `/api/media/${memory.photo_asset_id}` : undefined,
+      photo: memory.photo_asset_id
+        ? record.access_mode === 'password'
+          ? `/api/media/${memory.photo_asset_id}?access=${encodeURIComponent(record.slug)}`
+          : `/api/media/${memory.photo_asset_id}`
+        : undefined,
       photoAssetId: memory.photo_asset_id ?? undefined,
       photoAlt: memory.photo_alt ?? undefined,
       appearAt: Number(memory.appear_at),

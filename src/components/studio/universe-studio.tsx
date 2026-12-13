@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
@@ -145,6 +145,8 @@ export function UniverseStudio() {
   const [photoBusyId, setPhotoBusyId] = useState<string | null>(null);
   const [cloudBusy, setCloudBusy] = useState(false);
   const [loginRequired, setLoginRequired] = useState(false);
+  const [accessPassword, setAccessPassword] = useState('');
+  const [passwordConfigured, setPasswordConfigured] = useState(false);
 
   const { universe } = draft;
   const imageBytes = useMemo(
@@ -192,6 +194,10 @@ export function UniverseStudio() {
           .eq('universe_id', row.id)
           .order('sort_order', { ascending: true });
         if (memoriesError) throw memoriesError;
+        const { data: hasPassword, error: passwordStatusError } = await supabase.rpc('get_universe_password_status', {
+          p_universe_id: row.id,
+        });
+        if (passwordStatusError) throw passwordStatusError;
 
         if (cancelled) return;
         setDraft((current) => {
@@ -242,6 +248,8 @@ export function UniverseStudio() {
           };
           return { ...current, hostingDays: row.draft_hosting_days, universe: loadedUniverse };
         });
+        setPasswordConfigured(Boolean(hasPassword));
+        setAccessPassword('');
         setNotice(row.status === 'published' ? 'Yayındaki evren yüklendi. Kaydettiğiniz değişiklikler mevcut yayın bağlantısında saklanır; yayın süresi uzatılmaz.' : 'Bulut taslağı hesabınızdan yüklendi.');
         setNoticeError(false);
       } catch (error) {
@@ -362,8 +370,15 @@ export function UniverseStudio() {
       return;
     }
 
-    if (universe.accessMode !== 'unlisted') {
-      setNotice('Şifreli erişim henüz etkin değil. Şimdilik bağlantıyı bilenler seçeneğini kullanın.');
+    if (universe.accessMode === 'password' && accessPassword.length > 0
+      && (accessPassword.length < 8 || new TextEncoder().encode(accessPassword).length > 72)) {
+      setNotice('Şifre en az 8 karakter olmalı ve en fazla 72 bayt olmalıdır.');
+      setNoticeError(true);
+      return;
+    }
+
+    if (universe.accessMode === 'password' && !passwordConfigured && accessPassword.length === 0) {
+      setNotice('Şifreli erişimi kullanmak için önce en az 8 karakterlik bir şifre belirleyin.');
       setNoticeError(true);
       return;
     }
@@ -421,6 +436,25 @@ export function UniverseStudio() {
       });
       if (saveError) throw saveError;
       if (typeof savedId !== 'string') throw new Error('Bulut kaydı tamamlandı ancak evren kimliği alınamadı.');
+
+      if (universe.accessMode === 'password') {
+        if (accessPassword.length > 0) {
+          const { error: passwordError } = await supabase.rpc('set_universe_password', {
+            p_universe_id: savedId,
+            p_password: accessPassword,
+          });
+          if (passwordError) throw passwordError;
+          setPasswordConfigured(true);
+          setAccessPassword('');
+        }
+      } else {
+        const { error: clearPasswordError } = await supabase.rpc('clear_universe_password', {
+          p_universe_id: savedId,
+        });
+        if (clearPasswordError) throw clearPasswordError;
+        setPasswordConfigured(false);
+        setAccessPassword('');
+      }
 
       const attachmentRows: Array<{ memory_id: string; asset_id: string | null }> = [];
       const memoriesWithAssets = [...universe.memories].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -511,6 +545,8 @@ setNoticeError(true);
   const resetDraft = () => {
     if (!window.confirm('Mevcut taslağı silip örnek bilgilerle yeniden başlatmak istiyor musunuz?')) return;
     setDraft(createInitialDraft());
+    setPasswordConfigured(false);
+    setAccessPassword('');
     window.history.replaceState({}, '', '/studio?new=1');
     setNotice('Yeni örnek taslak oluşturuldu.');
     setNoticeError(false);
@@ -641,7 +677,8 @@ setNoticeError(true);
               <label className="studio-field"><span>Renk teması</span><select value={universe.theme.id} onChange={(event) => setTheme(event.target.value as ThemeId)}><option value="white-gold">White Gold</option><option value="violet">Violet Dream</option><option value="rose">Rose Romance</option></select></label>
               <label className="studio-field"><span>Kuyruklu yıldız süresi (saniye)</span><input type="number" min={5} max={90} value={universe.cometDuration} onChange={(event) => updateUniverse('cometDuration', Math.max(5, Math.min(90, Number(event.target.value) || 18)))} /></label>
               <label className="studio-field"><span>Hosting süresi (gün)</span><select value={draft.hostingDays} disabled={universe.status === 'published'} onChange={(event) => setDraft((current) => ({ ...current, hostingDays: Number(event.target.value) }))}><option value={90}>90 gün</option><option value={180}>180 gün</option><option value={365}>365 gün</option><option value={730}>730 gün</option><option value={1095}>1095 gün</option></select></label>
-              <label className="studio-field"><span>Erişim türü</span><select value={universe.accessMode} onChange={(event) => updateUniverse('accessMode', event.target.value as UniverseConfig['accessMode'])}><option value="unlisted">Bağlantıyı bilenler</option><option value="password" disabled>Şifreli erişim · sonraki geliştirme</option></select></label>
+              <label className="studio-field"><span>Erişim türü</span><select value={universe.accessMode} onChange={(event) => updateUniverse('accessMode', event.target.value as UniverseConfig['accessMode'])}><option value="unlisted">Bağlantıyı bilenler</option><option value="password">Şifre korumalı</option></select></label>
+              <label className="studio-field studio-field-wide"><span>Evren şifresi</span><input type="password" autoComplete="new-password" maxLength={72} value={accessPassword} disabled={universe.accessMode !== 'password'} placeholder={passwordConfigured ? 'Değiştirmek için yeni şifre girin' : 'En az 8 karakter'} onChange={(event) => setAccessPassword(event.target.value)} /><small>{universe.accessMode !== 'password' ? 'Önce şifre korumalı erişimi seçin.' : passwordConfigured ? 'Bu evren için şifre kayıtlı. Boş bırakırsanız mevcut şifre korunur.' : 'En az 8 karakter girin. Şifre güvenli biçimde hashlenir; düz metin saklanmaz.'}</small></label>
               <label className="studio-field studio-field-wide"><span>Müzik bağlantısı (isteğe bağlı)</span><input type="url" placeholder="https://.../music.mp3" value={universe.musicUrl ?? ''} onChange={(event) => { updateUniverse('musicUrl', event.target.value || undefined); updateUniverse('musicEnabled', Boolean(event.target.value)); }} /><small>Yalnızca kullanma hakkınız bulunan ses dosyalarının bağlantısını ekleyin.</small></label>
             </div>
             <label className="studio-check-row"><input type="checkbox" checked={universe.musicEnabled} disabled={!universe.musicUrl} onChange={(event) => updateUniverse('musicEnabled', event.target.checked)} /><span><strong>Arka plan müziği açık</strong><small>Müzik, ziyaretçinin ilk dokunuşundan sonra başlatılır.</small></span></label>

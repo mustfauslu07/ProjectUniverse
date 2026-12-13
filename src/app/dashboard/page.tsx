@@ -1,8 +1,9 @@
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { PublishControls } from '@/components/dashboard/publish-controls';
 import { DashboardSignOutButton } from '@/components/dashboard/sign-out-button';
+import { UniverseShareTools } from '@/components/dashboard/universe-share-tools';
 
 const experienceLabels = {
   'cosmic-timeline': 'Cosmic Timeline',
@@ -27,9 +28,11 @@ export default async function DashboardPage() {
 
   const { data: universes, error } = await supabase
     .from('universes')
-    .select('id, slug, public_slug, title, experience, locale, status, hosting_expires_at, updated_at')
+    .select('id, slug, public_slug, title, experience, locale, status, access_mode, hosting_expires_at, updated_at')
     .eq('owner_id', user.id)
     .order('updated_at', { ascending: false });
+
+  const publicSiteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? '').replace(/\/+$/, '');
 
   return (
     <main className="dashboard-shell">
@@ -86,6 +89,15 @@ export default async function DashboardPage() {
                   </p>
                 ) : null}
                 <PublishControls universeId={universe.id} status={universe.status} hostingExpired={hostingExpired} />
+                {universe.status === 'published' && universe.public_slug ? (
+                  <UniverseShareTools
+                    title={universe.title}
+                    publicSlug={universe.public_slug}
+                    siteUrl={publicSiteUrl}
+                    accessMode={universe.access_mode}
+                    locale={universe.locale}
+                  />
+                ) : null}
                 <div className="dashboard-project-footer">
                   <small>Son düzenleme: {new Date(universe.updated_at).toLocaleDateString(universe.locale === 'tr' ? 'tr-TR' : 'en-US')}</small>
                   {universe.status === 'draft' || universe.status === 'published' ? (

@@ -1,4 +1,4 @@
-import type { Json } from '@/types/json';
+﻿import type { Json } from '@/types/json';
 
 type Table<Row, Insert, Update = Partial<Insert>> = {
   Row: Row;
@@ -72,6 +72,13 @@ export type Database = {
     Views: Record<string, never>;
     Functions: {
       get_unlisted_universe_by_slug: { Args: { p_slug: string }; Returns: Json };
+      get_universe_by_slug: { Args: { p_slug: string; p_session_token_hash: string | null }; Returns: Json };
+      is_password_protected_universe: { Args: { p_public_slug: string }; Returns: boolean };
+      get_password_universe_media_path: { Args: { p_asset_id: string; p_public_slug: string; p_session_token_hash: string }; Returns: string };
+      verify_universe_password: { Args: { p_public_slug: string; p_password: string; p_session_token_hash: string; p_ip_hash: string }; Returns: boolean };
+      get_universe_password_status: { Args: { p_universe_id: string }; Returns: boolean };
+      set_universe_password: { Args: { p_universe_id: string; p_password: string }; Returns: undefined };
+      clear_universe_password: { Args: { p_universe_id: string }; Returns: undefined };
       get_public_universe_media_paths: { Args: { p_asset_ids: string[] }; Returns: Json };
       publish_universe: { Args: { p_universe_id: string }; Returns: string };
       unpublish_universe: { Args: { p_universe_id: string }; Returns: undefined };
