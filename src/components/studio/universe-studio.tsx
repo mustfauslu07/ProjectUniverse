@@ -242,8 +242,8 @@ export function UniverseStudio() {
           };
           return { ...current, hostingDays: row.draft_hosting_days, universe: loadedUniverse };
         });
-        setNotice(row.status === 'draft' ? 'Bulut taslağı hesabınızdan yüklendi.' : 'Bu evren taslak değil; yayınlanan sürümlerin düzenlenmesi henüz etkin değil.');
-        setNoticeError(row.status !== 'draft');
+        setNotice(row.status === 'published' ? 'Yayındaki evren yüklendi. Kaydettiğiniz değişiklikler mevcut yayın bağlantısında saklanır; yayın süresi uzatılmaz.' : 'Bulut taslağı hesabınızdan yüklendi.');
+        setNoticeError(false);
       } catch (error) {
         if (!cancelled) {
           setNotice(error instanceof Error ? error.message : 'Bulut taslağı yüklenemedi.');
@@ -473,7 +473,7 @@ export function UniverseStudio() {
       const savedDraft: StudioDraft = { ...draft, universe: savedUniverse, savedAt: new Date().toISOString() };
       setDraft(savedDraft);
       window.history.replaceState({}, '', `/studio?universe=${encodeURIComponent(savedId)}`);
-      setNotice('Taslak ve fotoğraflar özel bulut deposuna kaydedildi.');
+      setNotice(universe.status === 'published' ? 'Yayındaki evren güncellendi. Mevcut bağlantı korundu; yayın süresi uzatılmadı.' : 'Taslak ve fotoğraflar özel bulut deposuna kaydedildi.');
       setNoticeError(false);
     } catch (error) {
       const errorObject = error !== null && typeof error === 'object'
@@ -562,7 +562,7 @@ setNoticeError(true);
     <main className="studio-shell">
       <header className="studio-topbar">
         <Link className="studio-brand" href="/">PROJECT <span>UNIVERSE</span></Link>
-        <div className="studio-topbar-right"><span>STUDIO · TASLAK MODU</span><Link href="/dashboard">Hesabım</Link><Link href="/">Ana sayfa</Link></div>
+        <div className="studio-topbar-right"><span>{universe.status === 'published' ? 'STUDIO · YAYIN DÜZENLEME' : 'STUDIO · TASLAK MODU'}</span><Link href="/dashboard">Hesabım</Link><Link href="/">Ana sayfa</Link></div>
       </header>
 
       <div className="studio-layout">
@@ -581,8 +581,8 @@ setNoticeError(true);
 
         <section className="studio-editor">
           <div className="studio-heading-row">
-            <div><div className="eyebrow">UNIVERSE BUILDER</div><h2>Yeni bir hikâye</h2></div>
-            <span className="studio-status">● TASLAK</span>
+            <div><div className="eyebrow">UNIVERSE BUILDER</div><h2>{universe.status === 'published' ? 'Yayındaki hikâyeyi düzenle' : 'Yeni bir hikâye'}</h2></div>
+            <span className="studio-status">{universe.status === 'published' ? '● YAYINDA' : '● TASLAK'}</span>
           </div>
 
           <section className="studio-section" id="experience">
@@ -603,7 +603,7 @@ setNoticeError(true);
             <div className="studio-form-grid">
               <label className="studio-field"><span>Dil</span><select value={universe.locale} onChange={(event) => updateLocale(event.target.value as Locale)}><option value="tr">Türkçe</option><option value="en">English</option></select></label>
               <label className="studio-field"><span>Sayfa başlığı</span><input value={universe.title} maxLength={70} onChange={(event) => handleTitleChange(event.target.value)} /></label>
-              <label className="studio-field"><span>Bağlantı adı (slug)</span><input value={universe.slug} maxLength={48} onChange={(event) => updateUniverse('slug', slugify(event.target.value))} /><small>Örnek: mert-elif</small></label>
+              <label className="studio-field"><span>Bağlantı adı (slug)</span><input value={universe.slug} maxLength={48} disabled={universe.status === 'published'} onChange={(event) => updateUniverse('slug', slugify(event.target.value))} /><small>{universe.status === 'published' ? 'Yayın bağlantısı sabittir ve düzenlerken değişmez.' : 'Örnek: mert-elif'}</small></label>
               <label className="studio-field"><span>Açılış üst yazısı</span><input value={universe.introEyebrow} maxLength={80} onChange={(event) => updateUniverse('introEyebrow', event.target.value)} /></label>
               <label className="studio-field"><span>Açılış başlığı · 1. satır</span><input value={universe.introLineOne} maxLength={55} onChange={(event) => updateUniverse('introLineOne', event.target.value)} /></label>
               <label className="studio-field"><span>Açılış başlığı · 2. satır</span><input value={universe.introLineTwo} maxLength={55} onChange={(event) => updateUniverse('introLineTwo', event.target.value)} /></label>
@@ -640,7 +640,7 @@ setNoticeError(true);
             <div className="studio-form-grid">
               <label className="studio-field"><span>Renk teması</span><select value={universe.theme.id} onChange={(event) => setTheme(event.target.value as ThemeId)}><option value="white-gold">White Gold</option><option value="violet">Violet Dream</option><option value="rose">Rose Romance</option></select></label>
               <label className="studio-field"><span>Kuyruklu yıldız süresi (saniye)</span><input type="number" min={5} max={90} value={universe.cometDuration} onChange={(event) => updateUniverse('cometDuration', Math.max(5, Math.min(90, Number(event.target.value) || 18)))} /></label>
-              <label className="studio-field"><span>Hosting süresi (gün)</span><select value={draft.hostingDays} onChange={(event) => setDraft((current) => ({ ...current, hostingDays: Number(event.target.value) }))}><option value={90}>90 gün</option><option value={180}>180 gün</option><option value={365}>365 gün</option><option value={730}>730 gün</option><option value={1095}>1095 gün</option></select></label>
+              <label className="studio-field"><span>Hosting süresi (gün)</span><select value={draft.hostingDays} disabled={universe.status === 'published'} onChange={(event) => setDraft((current) => ({ ...current, hostingDays: Number(event.target.value) }))}><option value={90}>90 gün</option><option value={180}>180 gün</option><option value={365}>365 gün</option><option value={730}>730 gün</option><option value={1095}>1095 gün</option></select></label>
               <label className="studio-field"><span>Erişim türü</span><select value={universe.accessMode} onChange={(event) => updateUniverse('accessMode', event.target.value as UniverseConfig['accessMode'])}><option value="unlisted">Bağlantıyı bilenler</option><option value="password" disabled>Şifreli erişim · sonraki geliştirme</option></select></label>
               <label className="studio-field studio-field-wide"><span>Müzik bağlantısı (isteğe bağlı)</span><input type="url" placeholder="https://.../music.mp3" value={universe.musicUrl ?? ''} onChange={(event) => { updateUniverse('musicUrl', event.target.value || undefined); updateUniverse('musicEnabled', Boolean(event.target.value)); }} /><small>Yalnızca kullanma hakkınız bulunan ses dosyalarının bağlantısını ekleyin.</small></label>
             </div>
@@ -648,8 +648,8 @@ setNoticeError(true);
           </section>
 
           <section className="studio-save-panel">
-            <div><span>{isUuid(universe.id) ? 'CLOUD DRAFT' : 'NEW DRAFT'}</span><strong>{universe.memories.length} anı · {formatBytes(imageBytes)} fotoğraf verisi</strong><small>Bulut kaydı fotoğrafları özel depoya yükler ve anılarla güvenli biçimde eşleştirir.</small></div>
-            <div className="studio-save-actions"><button type="button" className="studio-quiet-button" onClick={resetDraft}>Sıfırla</button><button type="button" className="studio-quiet-button" onClick={exportDraft}>JSON indir</button><button type="button" className="studio-preview-button" onClick={() => setPreviewOpen(true)}>Önizle ↗</button><button type="button" className="studio-cloud-save-button" onClick={saveDraftToCloud} disabled={cloudBusy || !ready}>{cloudBusy ? 'Bulut işlemi…' : 'Buluta kaydet ↗'}</button></div>
+            <div><span>{universe.status === 'published' ? 'LIVE EDIT' : isUuid(universe.id) ? 'CLOUD DRAFT' : 'NEW DRAFT'}</span><strong>{universe.memories.length} anı · {formatBytes(imageBytes)} fotoğraf verisi</strong><small>Bulut kaydı fotoğrafları özel depoya yükler ve anılarla güvenli biçimde eşleştirir.</small></div>
+            <div className="studio-save-actions"><button type="button" className="studio-quiet-button" onClick={resetDraft}>Sıfırla</button><button type="button" className="studio-quiet-button" onClick={exportDraft}>JSON indir</button><button type="button" className="studio-preview-button" onClick={() => setPreviewOpen(true)}>Önizle ↗</button><button type="button" className="studio-cloud-save-button" onClick={saveDraftToCloud} disabled={cloudBusy || !ready}>{cloudBusy ? 'Bulut işlemi…' : universe.status === 'published' ? 'Yayını güncelle ↗' : 'Buluta kaydet ↗'}</button></div>
           </section>
           {notice ? <p className={`studio-notice ${noticeError ? 'is-error' : ''}`} role="status">{notice}{loginRequired ? <> <Link href="/auth?next=%2Fstudio">Giriş yap / hesap oluştur ↗</Link></> : null}</p> : null}
           {!ready ? <p className="studio-notice">Önceki taslak yükleniyor…</p> : null}

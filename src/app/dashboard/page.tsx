@@ -88,10 +88,10 @@ export default async function DashboardPage() {
                 <PublishControls universeId={universe.id} status={universe.status} hostingExpired={hostingExpired} />
                 <div className="dashboard-project-footer">
                   <small>Son düzenleme: {new Date(universe.updated_at).toLocaleDateString(universe.locale === 'tr' ? 'tr-TR' : 'en-US')}</small>
-                  {universe.status === 'draft' ? (
-                    <Link href={`/studio?universe=${encodeURIComponent(universe.id)}`}>Düzenlemeye devam et ↗</Link>
-                  ) : universe.status === 'published' ? (
-                    <small>Düzenlemek için önce yayından kaldırın.</small>
+                  {universe.status === 'draft' || universe.status === 'published' ? (
+                    <Link href={`/studio?universe=${encodeURIComponent(universe.id)}`}>
+                      {universe.status === 'published' ? 'Yayını düzenle ↗' : 'Düzenlemeye devam et ↗'}
+                    </Link>
                   ) : null}
                 </div>
               </article>
