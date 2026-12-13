@@ -192,16 +192,7 @@ export function UniverseStudio() {
           .eq('universe_id', row.id)
           .order('sort_order', { ascending: true });
         if (memoriesError) throw memoriesError;
-        const { data: mediaRows, error: mediaError } = await supabase
-          .from('media_assets').select('id, storage_path').eq('universe_id', row.id).eq('media_kind', 'photo');
-        if (mediaError) throw mediaError;
-        const mediaPaths = mediaRows ?? [];
-        const signedResult = mediaPaths.length
-          ? await supabase.storage.from('universe-media').createSignedUrls(mediaPaths.map((asset) => asset.storage_path), 3600)
-          : { data: [], error: null };
-        if (signedResult.error) throw signedResult.error;
-        const signedByPath = new Map((signedResult.data ?? []).map((item) => [item.path, item.signedUrl]));
-        const signedByAsset = new Map(mediaPaths.map((asset) => [asset.id, signedByPath.get(asset.storage_path)]));
+
         if (cancelled) return;
         setDraft((current) => {
           const hasMatchingLocalDraft = current.universe.id === row.id;
@@ -242,7 +233,7 @@ export function UniverseStudio() {
               date: memory.event_date,
               title: memory.title,
               body: memory.body,
-              photo: localPhotos.get(memory.id) ?? (memory.photo_asset_id ? signedByAsset.get(memory.photo_asset_id) ?? undefined : undefined),
+              photo: localPhotos.get(memory.id) ?? (memory.photo_asset_id ? `/api/media/${memory.photo_asset_id}` : undefined),
               photoAssetId: memory.photo_asset_id ?? undefined,
               photoAlt: memory.photo_alt ?? '',
               appearAt: Number(memory.appear_at),
@@ -470,22 +461,13 @@ export function UniverseStudio() {
         if (removeError) console.error('Project Universe orphan photo cleanup:', removeError);
       }
 
-      const { data: refreshedMedia, error: refreshedMediaError } = await supabase
-        .from('media_assets').select('id, storage_path').eq('universe_id', savedId).eq('media_kind', 'photo');
-      if (refreshedMediaError) throw refreshedMediaError;
-      const refreshedPaths = refreshedMedia ?? [];
-      const refreshedSigned = refreshedPaths.length
-        ? await supabase.storage.from('universe-media').createSignedUrls(refreshedPaths.map((asset) => asset.storage_path), 3600)
-        : { data: [], error: null };
-      if (refreshedSigned.error) throw refreshedSigned.error;
-      const refreshedSignedByPath = new Map((refreshedSigned.data ?? []).map((item) => [item.path, item.signedUrl]));
-      const refreshedSignedByAsset = new Map(refreshedPaths.map((asset) => [asset.id, refreshedSignedByPath.get(asset.storage_path)]));
+
 
       const savedUniverse: UniverseConfig = {
         ...universe, id: savedId,
         memories: universe.memories.map((memory) => {
           const assetId = attachmentRows.find((item) => item.memory_id === memory.id)?.asset_id;
-          return { ...memory, photoAssetId: assetId ?? undefined, photo: assetId ? refreshedSignedByAsset.get(assetId) ?? undefined : undefined };
+          return { ...memory, photoAssetId: assetId ?? undefined, photo: assetId ? `/api/media/${assetId}` : undefined };
         }),
       };
       const savedDraft: StudioDraft = { ...draft, universe: savedUniverse, savedAt: new Date().toISOString() };

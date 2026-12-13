@@ -57,22 +57,7 @@ export async function getUniverseBySlug(slug: string): Promise<UniverseConfig | 
   if (record.hosting_expires_at && new Date(record.hosting_expires_at).getTime() <= Date.now()) return null;
 
   const sortedMemories = [...(record.memories ?? [])].sort((a, b) => a.sort_order - b.sort_order);
-  const assetIds = sortedMemories.flatMap((memory) => memory.photo_asset_id ? [memory.photo_asset_id] : []);
-  const { data: mediaData, error: mediaError } = assetIds.length
-    ? await supabase.rpc('get_public_universe_media_paths', { p_asset_ids: assetIds })
-    : { data: [], error: null };
-  if (mediaError) return null;
-
-  const mediaEntries = Array.isArray(mediaData)
-    ? mediaData as Array<{ asset_id: string; storage_path: string }>
-    : [];
-  const signedResult = mediaEntries.length
-    ? await supabase.storage.from('universe-media').createSignedUrls(mediaEntries.map((item) => item.storage_path), 600)
-    : { data: [], error: null };
-  if (signedResult.error) return null;
-
-  const signedByPath = new Map((signedResult.data ?? []).map((item) => [item.path, item.signedUrl]));
-  const signedByAsset = new Map(mediaEntries.map((item) => [item.asset_id, signedByPath.get(item.storage_path)]));
+  // Photo URLs are resolved on demand by /api/media/[assetId].
   return {
     id: record.id,
     experience: record.experience ?? 'cosmic-timeline',
@@ -98,14 +83,13 @@ export async function getUniverseBySlug(slug: string): Promise<UniverseConfig | 
     accessMode: record.access_mode,
     status: record.status,
     hostingExpiresAt: record.hosting_expires_at,
-    // Private Storage paths are intentionally not turned into public URLs here.
-    // A later signed-media endpoint will resolve photos after checking page access.
+    // The media route checks current access and creates a fresh short-lived URL per request.
     memories: sortedMemories.map((memory): UniverseMemory => ({
       id: memory.id,
       date: memory.event_date,
       title: memory.title,
       body: memory.body,
-      photo: memory.photo_asset_id ? signedByAsset.get(memory.photo_asset_id) ?? undefined : undefined,
+      photo: memory.photo_asset_id ? `/api/media/${memory.photo_asset_id}` : undefined,
       photoAssetId: memory.photo_asset_id ?? undefined,
       photoAlt: memory.photo_alt ?? undefined,
       appearAt: Number(memory.appear_at),
