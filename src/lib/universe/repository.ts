@@ -1,4 +1,4 @@
-﻿import { demoUniverses } from './demo-data';
+import { demoUniverses } from './demo-data';
 import type { UniverseConfig, UniverseMemory } from '@/types/universe';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { hashAccessToken } from '@/lib/universe/access';
@@ -17,6 +17,8 @@ type PublicUniversePayload = {
   person_two_label: string;
   meeting_date: string;
   meeting_caption: string;
+  birthday_message: string;
+  birthday_letter: string;
   memories_label: string;
   scroll_hint: string;
   theme: UniverseConfig['theme'];
@@ -84,6 +86,8 @@ export async function getUniverseBySlug(slug: string, accessToken?: string): Pro
     personTwoLabel: record.person_two_label,
     meetingDate: record.meeting_date,
     meetingCaption: record.meeting_caption,
+    birthdayMessage: record.birthday_message ?? '',
+    birthdayLetter: record.birthday_letter ?? '',
     memoriesLabel: record.memories_label,
     scrollHint: record.scroll_hint,
     soundOnLabel: record.locale === 'tr' ? 'Sesi aç' : 'Sound on',

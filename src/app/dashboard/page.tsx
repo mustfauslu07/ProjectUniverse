@@ -9,6 +9,7 @@ const experienceLabels = {
   'cosmic-timeline': 'Cosmic Timeline',
   'cinematic-story': 'Cinematic Story',
   'memory-journal': 'Memory Journal',
+  'birthday-page': 'DoÄŸum GÃ¼nÃ¼',
 } as const;
 
 export default async function DashboardPage() {

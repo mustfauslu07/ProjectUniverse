@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { UniverseConfig, UniverseMemory } from '@/types/universe';
 
@@ -15,7 +15,6 @@ type ExperienceStyle = CSSProperties & {
 export function CinematicStoryExperience({ universe }: ExperienceProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [started, setStarted] = useState(false);
-  const [revealedIds, setRevealedIds] = useState<string[]>([]);
   const [selectedMemory, setSelectedMemory] = useState<UniverseMemory | null>(null);
   const [soundOn, setSoundOn] = useState(false);
   const memories = useMemo(
@@ -27,16 +26,7 @@ export function CinematicStoryExperience({ universe }: ExperienceProps) {
     '--experience-bg': '#08090d',
     '--experience-text': universe.theme.secondary,
   } as ExperienceStyle;
-
-  useEffect(() => {
-    if (!started) return;
-    const timers = memories.map((memory) => window.setTimeout(() => {
-      setRevealedIds((current) => current.includes(memory.id) ? current : [...current, memory.id]);
-    }, Math.max(0, memory.appearAt) * 1000));
-    return () => timers.forEach(window.clearTimeout);
-  }, [started, memories]);
-
-  const begin = async () => {
+const begin = async () => {
     setStarted(true);
     if (universe.musicEnabled && universe.musicUrl && audioRef.current) {
       try { await audioRef.current.play(); setSoundOn(true); } catch { setSoundOn(false); }
@@ -85,14 +75,12 @@ export function CinematicStoryExperience({ universe }: ExperienceProps) {
         <div className="cinematic-chapters">
           <div className="cinematic-chapter-line" aria-hidden="true" />
           {memories.map((memory, index) => {
-            const visible = revealedIds.includes(memory.id);
             return (
-              <article className={`cinematic-chapter ${index % 2 ? 'is-reversed' : ''} ${visible ? 'is-revealed' : 'is-pending'}`} key={memory.id}>
+              <article className={`cinematic-chapter ${index % 2 ? 'is-reversed' : ''}`} key={memory.id}>
                 <div className="cinematic-chapter-marker"><span>{String(index + 1).padStart(2, '0')}</span></div>
-                <button type="button" className="cinematic-chapter-photo" onClick={() => visible && setSelectedMemory(memory)} disabled={!visible} aria-label={`${memory.title} — ${isTr ? 'Anıyı aç' : 'Open memory'}`}>
+                <button type="button" className="cinematic-chapter-photo" onClick={() => setSelectedMemory(memory)} aria-label={`${memory.title} — ${isTr ? 'Anıyı aç' : 'Open memory'}`}>
                   {memory.photo ? <img src={memory.photo} alt={memory.photoAlt || memory.title} loading="lazy" /> : <div className="cinematic-photo-placeholder">✦</div>}
                   <span className="cinematic-photo-overlay">{isTr ? 'ANIYI KEŞFET' : 'EXPLORE MEMORY'} ↗</span>
-                  {!visible ? <span className="cinematic-pending-label">{isTr ? 'Bu anı zamanı geldiğinde açılacak' : 'This memory will unfold in time'}</span> : null}
                 </button>
                 <div className="cinematic-chapter-copy">
                   <span className="cinematic-date">{memory.date}</span>

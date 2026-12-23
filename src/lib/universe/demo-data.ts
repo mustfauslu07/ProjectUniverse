@@ -167,3 +167,35 @@ demoUniverses['demo-journal'] = {
     appearAt: [0, 7, 14][index] ?? memory.appearAt,
   })),
 };
+
+// Birthday Page is a fourth presentation of the same editable memory model.
+demoUniverses['demo-birthday'] = {
+  ...turkishBase,
+  id: 'demo-universe-birthday',
+  slug: 'demo-birthday',
+  experience: 'birthday-page',
+  title: 'İyi ki Doğdun',
+  introEyebrow: 'BUGÜN SENİN GÜNÜN',
+  introLineOne: 'İyi ki',
+  introLineTwo: 'doğdun.',
+  enterLabel: 'Sürprizi aç',
+  meetingDate: 'SENİN GÜNÜN',
+  meetingCaption: 'Nice güzel yaşlara, birlikte biriktireceğimiz anılara.',
+  birthdayMessage: 'Bugün, senin varlığınla güzelleşen bütün anları kutlamak için güzel bir sebep. İyi ki varsın.',
+  birthdayLetter: 'Yeni yaşın sana sağlık, huzur, bolca kahkaha ve kalbinden geçen güzellikleri getirsin. Kendinle gurur duyacağın, sevildiğini her gün hissedeceğin ve hayallerine biraz daha yaklaştığın bir yıl olsun.',
+  memoriesLabel: 'GÜZEL ANILARIMIZ',
+  scrollHint: 'Sürprizini keşfet',
+  musicEnabled: false,
+  memories: turkishBase.memories.map((memory, index) => ({
+    ...memory,
+    id: `birthday-${index + 1}`,
+    date: ['İlk karşılaşma', 'Güzel bir gün', 'Nice yıllara'][index] ?? memory.date,
+    title: ['Her şeyin başladığı an', 'Biriktirdiğimiz güzellikler', 'Daha yaşayacağımız çok şey var'][index] ?? memory.title,
+    body: [
+      'Bazı günler vardır; üzerinden ne kadar zaman geçerse geçsin, gülümsetmeye devam eder.',
+      'En kıymetli şey, küçük anların bir gün en güzel hatıralara dönüşmesi.',
+      'Yeni yaşın; sağlık, kahkaha, cesaret ve kalbinden geçen bütün güzellikleri getirsin.',
+    ][index] ?? memory.body,
+    appearAt: 0,
+  })),
+};

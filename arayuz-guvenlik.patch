@@ -1,0 +1,203 @@
+diff --git a/next.config.ts b/next.config.ts
+index 980c850..18873fe 100644
+--- a/next.config.ts
++++ b/next.config.ts
+@@ -2,6 +2,12 @@ import type { NextConfig } from 'next';
+ 
+ const nextConfig: NextConfig = {
+   poweredByHeader: false,
++  async headers() {
++    return [{ source: '/:path*', headers: [
++      { key: 'X-Frame-Options', value: 'DENY' },
++      { key: 'X-Content-Type-Options', value: 'nosniff' },
++    ] }];
++  },
+ };
+ 
+ export default nextConfig;
+diff --git a/src/app/api/universe-access/[slug]/route.ts b/src/app/api/universe-access/[slug]/route.ts
+index 9d5f807..f360655 100644
+--- a/src/app/api/universe-access/[slug]/route.ts
++++ b/src/app/api/universe-access/[slug]/route.ts
+@@ -39,11 +39,8 @@ export async function POST(
+     return NextResponse.json({ error: 'Şifre 8–72 bayt arasında olmalıdır.' }, { status: 400, headers: noStoreHeaders() });
+   }
+ 
+-  const forwardedFor = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+-  const clientIp = request.headers.get('cf-connecting-ip')
+-    || request.headers.get('x-real-ip')
+-    || forwardedFor
+-    || 'unknown';
++  // Yalnızca barındırma servisinin (Vercel) yazdığı başlığa güven.
++  const clientIp = request.headers.get('x-real-ip') || 'unknown';
+   const ipHash = createHash('sha256').update(clientIp, 'utf8').digest('hex');
+ 
+   const accessToken = randomBytes(32).toString('base64url');
+diff --git a/src/app/globals.css b/src/app/globals.css
+index 50b86ee..c33c79f 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -121,4 +121,13 @@ button{cursor:pointer}
+ .account-page-inner{max-width:1050px}.account-page-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:28px}.account-page-topline h1{font:400 clamp(42px,6vw,58px) 'Cormorant Garamond',serif;margin:12px 0}.account-profile-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:16px;align-items:start}.account-profile-form,.account-info-card{padding:25px;border:1px solid rgba(255,255,255,.11);background:rgba(255,255,255,.025)}.account-section-heading>span,.account-info-card>span{font-size:8px;letter-spacing:.22em;color:#c7ab7c}.account-section-heading h2,.account-info-card h2{font:400 30px 'Cormorant Garamond',serif;margin:9px 0}.account-section-heading p,.account-info-card>p{font-size:10px;line-height:1.8;color:#9c9696;margin:0 0 22px}.account-field{display:grid;gap:8px;margin-top:17px}.account-field>span{font-size:10px;color:#c8c1b9}.account-field>span small,.account-field>small{color:#817c82;font-size:9px}.account-field input{width:100%;padding:12px 13px;border:1px solid rgba(255,255,255,.13);background:#0d0e15;color:#f2eee8;outline:none;font:11px 'DM Sans',sans-serif}.account-field input:focus{border-color:rgba(231,201,140,.65)}.account-save-button{margin-top:20px}.account-profile-message{margin:13px 0 0;color:#b9d6be;font-size:10px;line-height:1.7}.account-profile-message.is-error{color:#e8baba}.account-info-row{display:grid;gap:5px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.08)}.account-info-row small{font-size:9px;color:#8e8990}.account-info-row strong{font-size:11px;font-weight:500;overflow-wrap:anywhere}.account-info-card>p{margin:18px 0}.account-info-card>a{color:#e7c98c;font-size:10px}.account-migration-warning{margin-top:20px}.universe-share-card-sender{margin-top:7px;color:#d8c29a;font:italic 9px 'Cormorant Garamond',serif;text-align:center;overflow-wrap:anywhere}
+ @media(max-width:760px){.account-page-topline{flex-direction:column}.account-profile-grid{grid-template-columns:1fr}.account-profile-form,.account-info-card{padding:20px}}
+ /* Secure, read-only administration console */
+-.admin-page-inner{max-width:1450px}.admin-page-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:28px}.admin-page-topline h1{font:400 clamp(42px,6vw,58px) 'Cormorant Garamond',serif;margin:12px 0}.admin-top-actions{display:flex;gap:8px;flex-wrap:wrap}.admin-stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:25px 0}.admin-stat-card{padding:20px;border:1px solid rgba(231,201,140,.16);background:rgba(231,201,140,.035);display:grid;gap:8px}.admin-stat-card>span,.admin-panel-heading>div>span{font-size:8px;letter-spacing:.2em;color:#c7ab7c}.admin-stat-card strong{font:500 34px 'Cormorant Garamond',serif;color:#f0e4d0}.admin-stat-card small{font-size:9px;color:#8f8990}.admin-data-panel{border:1px solid rgba(255,255,255,.11);background:rgba(255,255,255,.022);padding:22px}.admin-panel-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px}.admin-panel-heading h2{font:400 30px 'Cormorant Garamond',serif;margin:8px 0 0}.admin-search{display:grid;gap:6px;width:min(390px,100%)}.admin-search>span{font-size:8px;letter-spacing:.18em;color:#c7ab7c}.admin-search input{width:100%;padding:11px 12px;background:#0d0e15;color:#f2eee8;border:1px solid rgba(255,255,255,.14);outline:none;font-size:10px}.admin-search input:focus{border-color:rgba(231,201,140,.6)}.admin-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:21px 0 0;border-bottom:1px solid rgba(255,255,255,.1)}.admin-tabs button{padding:11px 13px;border:0;border-bottom:2px solid transparent;background:transparent;color:#9d9697;font-size:10px}.admin-tabs button.is-active{border-bottom-color:#e7c98c;color:#eddbb9}.admin-table-wrap{overflow-x:auto}.admin-table{width:100%;border-collapse:collapse;text-align:left;min-width:760px}.admin-table th{padding:13px 12px;color:#c7ab7c;font-size:8px;letter-spacing:.15em;font-weight:500;border-bottom:1px solid rgba(255,255,255,.1)}.admin-table td{padding:14px 12px;color:#c9c2bb;font-size:10px;vertical-align:top;border-bottom:1px solid rgba(255,255,255,.065)}.admin-table td strong,.admin-table td small{display:block}.admin-table td strong{color:#eee6db;font-size:11px;font-weight:500}.admin-table td small{margin-top:5px;color:#827d84;font-size:9px;overflow-wrap:anywhere}.admin-status{display:inline-block;padding:5px 7px;border:1px solid rgba(231,201,140,.2);color:#d8c49d;font-size:8px;white-space:nowrap}.admin-status-published{color:#a9d4b6;border-color:rgba(120,190,143,.3)}.admin-status-archived{color:#b5afb6}.admin-empty-cell{text-align:center!important;color:#89838b!important;padding:30px!important}.admin-footnote{margin:14px 0;color:#7f7982;font-size:9px;line-height:1.7}@media(max-width:800px){.admin-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-page-topline,.admin-panel-heading{flex-direction:column;align-items:stretch}.admin-search{width:100%}.admin-data-panel{padding:14px}}@media(max-width:460px){.admin-stats-grid{gap:8px}.admin-stat-card{padding:14px}.admin-stat-card strong{font-size:28px}.admin-tabs button{padding:10px 8px;font-size:9px}}
+\ No newline at end of file
++.admin-page-inner{max-width:1450px}.admin-page-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:28px}.admin-page-topline h1{font:400 clamp(42px,6vw,58px) 'Cormorant Garamond',serif;margin:12px 0}.admin-top-actions{display:flex;gap:8px;flex-wrap:wrap}.admin-stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:25px 0}.admin-stat-card{padding:20px;border:1px solid rgba(231,201,140,.16);background:rgba(231,201,140,.035);display:grid;gap:8px}.admin-stat-card>span,.admin-panel-heading>div>span{font-size:8px;letter-spacing:.2em;color:#c7ab7c}.admin-stat-card strong{font:500 34px 'Cormorant Garamond',serif;color:#f0e4d0}.admin-stat-card small{font-size:9px;color:#8f8990}.admin-data-panel{border:1px solid rgba(255,255,255,.11);background:rgba(255,255,255,.022);padding:22px}.admin-panel-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px}.admin-panel-heading h2{font:400 30px 'Cormorant Garamond',serif;margin:8px 0 0}.admin-search{display:grid;gap:6px;width:min(390px,100%)}.admin-search>span{font-size:8px;letter-spacing:.18em;color:#c7ab7c}.admin-search input{width:100%;padding:11px 12px;background:#0d0e15;color:#f2eee8;border:1px solid rgba(255,255,255,.14);outline:none;font-size:10px}.admin-search input:focus{border-color:rgba(231,201,140,.6)}.admin-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:21px 0 0;border-bottom:1px solid rgba(255,255,255,.1)}.admin-tabs button{padding:11px 13px;border:0;border-bottom:2px solid transparent;background:transparent;color:#9d9697;font-size:10px}.admin-tabs button.is-active{border-bottom-color:#e7c98c;color:#eddbb9}.admin-table-wrap{overflow-x:auto}.admin-table{width:100%;border-collapse:collapse;text-align:left;min-width:760px}.admin-table th{padding:13px 12px;color:#c7ab7c;font-size:8px;letter-spacing:.15em;font-weight:500;border-bottom:1px solid rgba(255,255,255,.1)}.admin-table td{padding:14px 12px;color:#c9c2bb;font-size:10px;vertical-align:top;border-bottom:1px solid rgba(255,255,255,.065)}.admin-table td strong,.admin-table td small{display:block}.admin-table td strong{color:#eee6db;font-size:11px;font-weight:500}.admin-table td small{margin-top:5px;color:#827d84;font-size:9px;overflow-wrap:anywhere}.admin-status{display:inline-block;padding:5px 7px;border:1px solid rgba(231,201,140,.2);color:#d8c49d;font-size:8px;white-space:nowrap}.admin-status-published{color:#a9d4b6;border-color:rgba(120,190,143,.3)}.admin-status-archived{color:#b5afb6}.admin-empty-cell{text-align:center!important;color:#89838b!important;padding:30px!important}.admin-footnote{margin:14px 0;color:#7f7982;font-size:9px;line-height:1.7}@media(max-width:800px){.admin-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-page-topline,.admin-panel-heading{flex-direction:column;align-items:stretch}.admin-search{width:100%}.admin-data-panel{padding:14px}}@media(max-width:460px){.admin-stats-grid{gap:8px}.admin-stat-card{padding:14px}.admin-stat-card strong{font-size:28px}.admin-tabs button{padding:10px 8px;font-size:9px}}
++/* Sade ve okunur evren arayüzü */
++.universe-convergence{border:0;background:none;box-shadow:none}
++.universe-convergence strong{font-size:clamp(26px,3.4vw,42px);font-variant-numeric:lining-nums}
++.universe-convergence span{font-size:11px;color:rgba(244,238,228,.8)}
++.universe-memory-rail{border:0;background:none;box-shadow:none}
++.universe-memory-label{font-size:10px;color:rgba(226,215,195,.7)}
++.universe-memory-chip{font-size:12px;border-width:0 0 1px;background:transparent}
++.universe-hint{font-size:10px;color:rgba(226,215,195,.75)}
++.universe-axis{display:none}
+diff --git a/src/app/u/[slug]/page.tsx b/src/app/u/[slug]/page.tsx
+index 5509d92..59aabce 100644
+--- a/src/app/u/[slug]/page.tsx
++++ b/src/app/u/[slug]/page.tsx
+@@ -8,6 +8,8 @@ import { accessCookieName } from '@/lib/universe/access';
+ 
+ export const metadata: Metadata = {
+   robots: { index: false, follow: false },
++  title: 'Sizin için bir evren',
++  openGraph: { title: 'Sizin için bir evren ✨', description: 'Birisi sizin için anılardan bir gökyüzü hazırladı.' },
+ };
+ 
+ interface UniversePageProps {
+diff --git a/src/components/studio/universe-studio.tsx b/src/components/studio/universe-studio.tsx
+index 9fff5c1..571d28d 100644
+--- a/src/components/studio/universe-studio.tsx
++++ b/src/components/studio/universe-studio.tsx
+@@ -155,9 +155,32 @@ export function UniverseStudio() {
+   );
+ 
+   useEffect(() => {
++    try {
++      const params = new URLSearchParams(window.location.search);
++      if (params.has('new')) {
++        window.history.replaceState({}, '', '/studio');
++      } else {
++        const stored = window.localStorage.getItem('pu-studio-draft');
++        const parsed = stored ? (JSON.parse(stored) as StudioDraft) : null;
++        const cloudId = params.get('universe');
++        if (parsed?.universe?.memories && (!cloudId || parsed.universe.id === cloudId)) setDraft(parsed);
++      }
++    } catch {
++      // Bozuk ya da erişilemeyen kayıt: örnek taslakla devam et.
++    }
+     setReady(true);
+   }, []);
+ 
++  useEffect(() => {
++    if (!ready) return;
++    try {
++      window.localStorage.setItem('pu-studio-draft', JSON.stringify(draft));
++    } catch {
++      setNotice('Taslak bu tarayıcıya kaydedilemedi. Sayfayı kapatmadan buluta kaydedin.');
++      setNoticeError(true);
++    }
++  }, [draft, ready]);
++
+   useEffect(() => {
+     if (!ready) return;
+     const cloudUniverseId = new URLSearchParams(window.location.search).get('universe');
+diff --git a/src/components/universe/cosmic-timeline.tsx b/src/components/universe/cosmic-timeline.tsx
+index a585ec0..aed1965 100644
+--- a/src/components/universe/cosmic-timeline.tsx
++++ b/src/components/universe/cosmic-timeline.tsx
+@@ -61,8 +61,8 @@ function createComet(
+   ]);
+ 
+   const track = new THREE.Mesh(
+-    new THREE.TubeGeometry(curve, 144, 0.008, 5, false),
+-    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.2, depthWrite: false }),
++    new THREE.TubeGeometry(curve, 144, 0.016, 8, false),
++    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }),
+   );
+   pathGroup.add(track);
+ 
+@@ -130,7 +130,7 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps)
+     if (!started) return;
+     const timers = sortedMemories.map((memory) => window.setTimeout(() => {
+       setRevealedIds((current) => current.includes(memory.id) ? current : [...current, memory.id]);
+-    }, Math.max(0, memory.appearAt) * 1000));
++    }, Math.min(Math.max(0, memory.appearAt), 2 + sortedMemories.indexOf(memory) * 3) * 1000));
+     const convergenceTimer = window.setTimeout(() => setConverged(true), Math.max(3, universe.cometDuration) * 1000);
+     return () => {
+       timers.forEach(window.clearTimeout);
+@@ -219,11 +219,16 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps)
+ 
+     const firstColor = universe.theme.accent;
+     const secondColor = universe.theme.secondary;
+-    const firstStart: [number, number, number] = [-3.2, -4.8, 0.35];
+-    const secondStart: [number, number, number] = [3.2, -4.8, -0.35];
++    // Dar ekranda yıldızlar görünür alanın içinden başlasın.
++    const fov = window.innerWidth < 680 ? 49 : 43;
++    const halfWidth = 12.5 * Math.tan(THREE.MathUtils.degToRad(fov / 2)) * (window.innerWidth / window.innerHeight);
++    const spread = Math.min(1, (halfWidth * 0.75) / 3.2);
++    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
++    const firstStart: [number, number, number] = [-3.2 * spread, -4.8, 0.35];
++    const secondStart: [number, number, number] = [3.2 * spread, -4.8, -0.35];
+     const comets = [
+-      createComet(sceneGroup, glowTexture, firstStart, [-3.05, -2.1, 0.12], [-1.45, 0.05, 0.18], [-0.13, 1.62, 0], firstColor),
+-      createComet(sceneGroup, glowTexture, secondStart, [3.05, -2.1, -0.12], [1.45, 0.05, -0.18], [0.13, 1.62, 0], secondColor),
++      createComet(sceneGroup, glowTexture, firstStart, [-3.05 * spread, -2.1, 0.12], [-1.45 * spread, 0.05, 0.18], [-0.13, 1.62, 0], firstColor),
++      createComet(sceneGroup, glowTexture, secondStart, [3.05 * spread, -2.1, -0.12], [1.45 * spread, 0.05, -0.18], [0.13, 1.62, 0], secondColor),
+     ];
+ 
+     const addPathLabel = (text: string, color: string, position: [number, number, number]) => {
+@@ -307,7 +312,7 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps)
+       if (journeyStart !== null) {
+         const elapsed = time - journeyStart;
+         const raw = Math.min(1, elapsed / Math.max(3, universe.cometDuration));
+-        progress = raw * raw * (3 - 2 * raw);
++        progress = reduceMotion ? 1 : raw * raw * (3 - 2 * raw);
+       }
+       comets.forEach((comet, index) => updateComet(comet, progress, time, index * 1.25));
+ 
+@@ -470,6 +475,13 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps)
+     void audioContextRef.current?.close();
+   }, []);
+ 
++  useEffect(() => {
++    if (!selectedMemory) return;
++    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setSelectedMemory(null); };
++    window.addEventListener('keydown', onKey);
++    return () => window.removeEventListener('keydown', onKey);
++  }, [selectedMemory]);
++
+   const openMemory = (memory: UniverseMemory) => {
+     setPhotoFailed(false);
+     setSelectedMemory(memory);
+@@ -524,7 +536,7 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps)
+ 
+       {selectedMemory ? (
+         <section className="universe-memory-panel" role="dialog" aria-modal="true" aria-labelledby="memory-title">
+-          <button className="universe-close" type="button" onClick={() => setSelectedMemory(null)} aria-label={universe.locale === 'tr' ? 'Anıyı kapat' : 'Close memory'}>×</button>
++          <button autoFocus className="universe-close" type="button" onClick={() => setSelectedMemory(null)} aria-label={universe.locale === 'tr' ? 'Anıyı kapat' : 'Close memory'}>×</button>
+           {selectedMemory.photo && !photoFailed ? (
+             <div className="universe-memory-photo-wrap">
+               {/* Local uploaded media will be served through private, signed URLs in the production storage layer. */}
+diff --git a/supabase/migrations/0013_universe_password_total_limit.sql b/supabase/migrations/0013_universe_password_total_limit.sql
+new file mode 100644
+index 0000000..32f2d69
+--- /dev/null
++++ b/supabase/migrations/0013_universe_password_total_limit.sql
+@@ -0,0 +1,15 @@
++-- Sayfa başına 15 dakikada toplam yanlış deneme sınırı.
++DO $migration$
++DECLARE
++  v_def text := pg_catalog.pg_get_functiondef('public.verify_universe_password(text,text,text,text)'::regprocedure);
++  v_anchor text := 'SELECT s.password_hash INTO v_password_hash';
++BEGIN
++  IF position(v_anchor in v_def) = 0 THEN RAISE EXCEPTION 'Beklenen satır bulunamadı.'; END IF;
++  EXECUTE replace(v_def, v_anchor, 'IF (SELECT coalesce(sum(t.attempt_count), 0) FROM public.universe_access_attempts t
++          WHERE t.universe_id = v_universe_id AND t.window_started_at > now() - interval ''15 minutes'') >= 100 THEN
++        RETURN false;
++      END IF;
++
++      ' || v_anchor);
++END;
++$migration$;

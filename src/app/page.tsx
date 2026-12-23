@@ -1,120 +1,170 @@
 import Link from 'next/link';
 
-const experiences = [
+const demos = [
   {
     number: '01',
-    name: 'Cosmic Timeline',
-    subtitle: 'İki yıldızın buluştuğu evren',
-    description: 'Kuyruklu yıldızlar, 3D derinlik ve uzayda oluşan anı tarihleri.',
+    title: 'Cosmic Timeline',
+    subtitle: 'İki yolun aynı evrende buluşması.',
+    description: 'Derinlikli 3D uzay, hareket eden kuyruklu yıldızlar ve anılarınızın ışıklı durakları.',
     href: '/u/demo-turkce',
-    className: 'experience-preview cosmic-preview',
-    tag: '3D · SİNEMATİK',
+    kind: 'cosmic',
+    label: 'KEŞFEDİLEBİLİR EVREN',
+    action: 'Evreni keşfet',
   },
   {
     number: '02',
-    name: 'Cinematic Story',
-    subtitle: 'Birlikte yazılan film gibi hikâye',
-    description: 'Tam ekran fotoğraflar, bölüm bölüm ilerleyen bir anlatım ve sinematik geçişler.',
+    title: 'Cinematic Story',
+    subtitle: 'Birlikte yazılan bir film gibi.',
+    description: 'Tam ekran fotoğraflar, bölüm bölüm açılan bir hikâye ve sinematik geçişler.',
     href: '/u/demo-cinematic',
-    className: 'experience-preview cinematic-preview',
-    tag: 'FOTOĞRAF · HİKÂYE',
+    kind: 'cinematic',
+    label: 'SİNEMATİK HİKÂYE',
+    action: 'Hikâyeyi izle',
   },
   {
     number: '03',
-    name: 'Memory Journal',
-    subtitle: 'Dijital bir anı defteri',
-    description: 'Polaroid fotoğraflar, el yazısı hissi ve sayfa sayfa açılan anılar.',
+    title: 'Memory Journal',
+    subtitle: 'Dokunabileceğin bir anı defteri.',
+    description: 'Polaroid kareler, kâğıt dokuları ve sayfa sayfa keşfedilen ortak anılar.',
     href: '/u/demo-journal',
-    className: 'experience-preview journal-preview',
-    tag: 'NOSTALJİK · SICAK',
+    kind: 'journal',
+    label: 'NOSTALJİK DEFTER',
+    action: 'Defteri karıştır',
   },
 ];
 
 export default function HomePage() {
   return (
-    <main className="site-shell">
-      <div className="site-stars" />
-      <nav className="site-nav">
-        <Link href="/" className="site-logo">PROJECT <span>UNIVERSE</span></Link>
-        <div className="nav-links">
+    <main className="home-v2">
+      <div className="home-v2-stars" aria-hidden="true" />
+      <header className="home-nav-v2">
+        <Link href="/" className="home-brand">PROJECT <span>UNIVERSE</span></Link>
+        <nav aria-label="Ana menü">
           <a href="#experiences">Deneyimler</a>
-          <Link href="/u/demo-english">English demo</Link>
-          <Link className="nav-cta" href="/auth">Hesabım</Link>
-        </div>
-      </nav>
+          <Link href="/birthday">Doğum günü</Link>
+          <a href="#how-it-works">Nasıl çalışır?</a>
+          <Link href="/auth">Hesabım</Link>
+        </nav>
+        <Link href="/studio" className="home-nav-cta">Kendi hediyeni tasarla <span>↗</span></Link>
+      </header>
 
-      <section className="hero">
-        <div className="eyebrow">A story, made into an experience</div>
-        <h1>Memories that<br /><em>find their form.</em></h1>
-        <p className="hero-copy">Fotoğraflarınızı, tarihleriniz ve size özel kelimeleri; keşfedilebilir, sinematik veya nostaljik bir dijital hediyeye dönüştürün. Hazır deneyimlerden birini seçin ya da sizin için özel olarak tasarlayalım.</p>
-        <div className="hero-actions">
-          <Link className="primary-button" href="/studio">Kendi evrenini oluştur</Link>
-          <Link className="secondary-button" href="#experiences">Tasarımları keşfet</Link>
+      <section className="home-hero-v2">
+        <div className="home-hero-copy-v2">
+          <div className="home-kicker"><i /> KİŞİYE ÖZEL DİJİTAL HEDİYELER</div>
+          <h1>Anılarınız<br />bir <em>deneyime</em><br />dönüşsün.</h1>
+          <p>Birlikte yaşadığınız anları sıradan bir albümde bırakmayın. Fotoğraflarınızı, tarihlerinizi ve size özel kelimeleri; keşfedilen, izlenen ve hatırlanan bir dijital hediyeye dönüştürün.</p>
+          <div className="home-hero-actions">
+            <Link href="/studio" className="home-primary-cta">Hikâyeni oluşturmaya başla <span>↗</span></Link>
+            <Link href="#experiences" className="home-secondary-cta">Deneyimleri incele <span>↓</span></Link>
+          </div>
+          <div className="home-hero-note"><span>✦</span> Fotoğraflarınız ve hikâyeniz, tamamen size özel.</div>
+        </div>
+
+        <div className="home-hero-art" aria-label="Project Universe deneyimlerinden örnek görsel kompozisyon">
+          <div className="home-art-orbit home-art-orbit-one" />
+          <div className="home-art-orbit home-art-orbit-two" />
+          <div className="home-art-core"><span>✦</span><b>OUR</b><small>UNIVERSE</small></div>
+          <div className="home-photo-frame home-photo-frame-back">
+            <div className="home-photo-image home-photo-image-one" />
+            <span>30 ARALIK</span>
+          </div>
+          <div className="home-photo-frame home-photo-frame-front">
+            <div className="home-photo-image home-photo-image-two" />
+            <span>birlikte, hep.</span>
+          </div>
+          <div className="home-art-caption"><i /> HER HİKÂYE BAŞKA BİR EVREN</div>
+          <div className="home-art-floating-star home-star-a">✧</div>
+          <div className="home-art-floating-star home-star-b">✦</div>
         </div>
       </section>
 
-      <section className="experience-gallery" id="experiences">
-        <div className="experience-gallery-heading">
-          <div>
-            <div className="eyebrow">THE EXPERIENCE COLLECTION</div>
-            <h2>Her hikâyenin <em>bir yolu var.</em></h2>
-          </div>
-          <p>Üç farklı görünüm. Aynı kişisel anı sistemi. Sana en çok benzeyeni keşfet.</p>
+      <section className="home-statement">
+        <span>SADECE BİR LİNK DEĞİL.</span>
+        <p>Birlikte yaşadıklarınızın <em>özenle hazırlanmış</em> küçük bir dünyası.</p>
+        <div className="home-statement-line" />
+      </section>
+
+      <section className="home-experiences-v2" id="experiences">
+        <div className="home-section-heading">
+          <div><span className="home-kicker"><i /> ÜÇ FARKLI ANLATIM</span><h2>Hikâyen hangi<br /><em>formda yaşasın?</em></h2></div>
+          <p>Her tasarım aynı fotoğrafları farklı bir şekilde anlatır. Sana en yakın hissi seç; detayları kendi hikâyenle doldur.</p>
         </div>
-        <div className="experience-cards">
-          {experiences.map((experience) => (
-            <article className="experience-choice" key={experience.href}>
-              <Link href={experience.href} className={experience.className} aria-label={`${experience.name} demosunu aç`}>
-                <span className="preview-number">{experience.number}</span>
-                {experience.className.includes('cosmic') ? (
-                  <>
-                    <span className="preview-comet preview-comet-one" />
-                    <span className="preview-comet preview-comet-two" />
-                    <span className="preview-star preview-star-one" />
-                    <span className="preview-star preview-star-two" />
-                    <span className="preview-date">30 DECEMBER</span>
-                  </>
+
+        <div className="home-experience-list">
+          {demos.map((demo) => (
+            <article className={`home-experience-row home-experience-${demo.kind}`} key={demo.kind}>
+              <Link href={demo.href} className="home-experience-art" aria-label={`${demo.title} demosunu aç`}>
+                <span className="home-experience-art-label">{demo.label}</span>
+                {demo.kind === 'cosmic' ? (
+                  <div className="home-cosmic-scene" aria-hidden="true">
+                    <i className="home-cosmic-orbit home-cosmic-orbit-a" /><i className="home-cosmic-orbit home-cosmic-orbit-b" />
+                    <b className="home-cosmic-star home-cosmic-star-a" /><b className="home-cosmic-star home-cosmic-star-b" />
+                    <span className="home-cosmic-date">30 DEC</span>
+                  </div>
                 ) : null}
-                {experience.className.includes('cinematic') ? (
-                  <>
-                    <span className="cinema-photo cinema-photo-back" />
-                    <span className="cinema-photo cinema-photo-front" />
-                    <span className="cinema-title">our story<br /><i>in moments</i></span>
-                  </>
+                {demo.kind === 'cinematic' ? (
+                  <div className="home-cinema-scene" aria-hidden="true">
+                    <i className="home-cinema-frame home-cinema-frame-a" /><i className="home-cinema-frame home-cinema-frame-b" />
+                    <span>our story<br /><em>in moments</em></span>
+                  </div>
                 ) : null}
-                {experience.className.includes('journal') ? (
-                  <>
-                    <span className="journal-card journal-card-back" />
-                    <span className="journal-card journal-card-front"><i>✦</i><b>Our little<br />memories</b><small>VOL. 01</small></span>
-                    <span className="journal-sticker">♡</span>
-                  </>
+                {demo.kind === 'journal' ? (
+                  <div className="home-journal-scene" aria-hidden="true">
+                    <i className="home-journal-paper home-journal-paper-a" /><i className="home-journal-paper home-journal-paper-b" />
+                    <span>little<br /><em>memories</em><small>VOL. 01</small></span>
+                  </div>
                 ) : null}
-                <span className="preview-open">ÖRNEĞİ GÖR ↗</span>
+                <span className="home-art-link">ÖRNEĞİ GÖR ↗</span>
               </Link>
-              <div className="experience-choice-copy">
-                <div className="experience-tag">{experience.tag}</div>
-                <h3>{experience.name}</h3>
-                <strong>{experience.subtitle}</strong>
-                <p>{experience.description}</p>
-                <Link href={experience.href} className="experience-text-link">Canlı demoyu keşfet <span>↗</span></Link>
+              <div className="home-experience-info">
+                <span className="home-experience-number">{demo.number} / 03</span>
+                <h3>{demo.title}</h3>
+                <strong>{demo.subtitle}</strong>
+                <p>{demo.description}</p>
+                <Link href={demo.href}>{demo.action} <span>↗</span></Link>
               </div>
             </article>
           ))}
         </div>
       </section>
 
-      <section className="service-choice">
-        <div>
-          <div className="eyebrow">MADE FOR YOU OR MADE BY YOU</div>
-          <h2>Sen oluştur,<br /><em>ya da biz tasarlayalım.</em></h2>
+      <section className="home-birthday-feature">
+        <div className="home-birthday-art" aria-hidden="true">
+          <div className="home-birthday-glow" />
+          <div className="home-birthday-cake"><i /><b /><span>✦</span></div>
+          <div className="home-birthday-floating">♡</div>
         </div>
-        <div className="service-copy">
-          <p>Hazır deneyimlerden birini seçip kendi fotoğraflarınla kişiselleştirebilir veya tamamen sana özel bir tasarım için bizimle çalışabilirsin.</p>
-          <Link className="primary-button" href="/studio">Başlamaya hazır ol</Link>
+        <div className="home-birthday-copy">
+          <span className="home-kicker"><i /> ÖZEL GÜNÜNÜ UNUTULMAZ KIL</span>
+          <h2>Bir doğum günü.<br /><em>Bir ömür hatırlanacak</em><br />bir sürpriz.</h2>
+          <p>İçten bir mektup, birlikte çekilmiş fotoğraflar, küçük sürprizler ve yalnızca ona ait bir sayfa. Doğum gününü tek bir bağlantının içine sığan özel bir deneyime dönüştür.</p>
+          <Link href="/birthday" className="home-primary-cta">Doğum günü örneğini gör <span>↗</span></Link>
         </div>
       </section>
 
-      <footer className="site-footer">An independent digital gift experience · Experience preview build</footer>
+      <section className="home-how" id="how-it-works">
+        <div className="home-section-heading home-how-heading">
+          <div><span className="home-kicker"><i /> KARMAŞIK DEĞİL, KİŞİSEL</span><h2>Üç adımda<br /><em>sana ait bir hediye.</em></h2></div>
+          <p>Teknik ayrıntılarla uğraşmadan, hikâyenin en güzel tarafına odaklan.</p>
+        </div>
+        <div className="home-how-grid">
+          <article><span>01</span><i>✧</i><h3>Bir anlatım seç</h3><p>Uzay, sinematik hikâye, anı defteri veya doğum günü sayfası.</p></article>
+          <article><span>02</span><i>✦</i><h3>Anılarını ekle</h3><p>Fotoğraflarını, tarihlerini ve yalnızca size anlamlı gelen cümleleri yerleştir.</p></article>
+          <article><span>03</span><i>↗</i><h3>Hediyeni paylaş</h3><p>Önizle, son dokunuşları yap ve özel bağlantını sevdiklerine gönder.</p></article>
+        </div>
+      </section>
+
+      <section className="home-final-cta">
+        <span className="home-kicker"><i /> HİKÂYENİZ BURADA BAŞLAYABİLİR</span>
+        <h2>Güzel anılar<br /><em>özenle anlatılmayı hak eder.</em></h2>
+        <Link href="/studio" className="home-primary-cta">Kendi evrenini oluştur <span>↗</span></Link>
+      </section>
+
+      <footer className="home-footer-v2">
+        <Link href="/" className="home-brand">PROJECT <span>UNIVERSE</span></Link>
+        <p>Her hikâye, kendine ait bir evreni hak eder.</p>
+        <div><Link href="/birthday">Doğum günü</Link><Link href="/auth">Hesabım</Link><Link href="/studio">Studio</Link></div>
+      </footer>
     </main>
   );
 }

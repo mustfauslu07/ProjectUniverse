@@ -22,6 +22,8 @@ interface CometRig {
   core: THREE.Mesh;
   tailGeometry: THREE.BufferGeometry;
   tail: THREE.Line;
+  dustGeometry: THREE.BufferGeometry;
+  dust: THREE.Points;
 }
 
 function makeGlowTexture(): THREE.CanvasTexture {
@@ -60,11 +62,6 @@ function createComet(
     new THREE.Vector3(...end),
   ]);
 
-  const track = new THREE.Mesh(
-    new THREE.TubeGeometry(curve, 144, 0.008, 5, false),
-    new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.2, depthWrite: false }),
-  );
-  pathGroup.add(track);
 
   const tailSegments = 46;
   const tailPositions = new Float32Array((tailSegments + 1) * 3);
@@ -77,9 +74,27 @@ function createComet(
   );
   pathGroup.add(tail);
 
+  // A soft volumetric wake: a cloud of tiny luminous particles, not a rigid rail.
+  const dustCount = 54;
+  const dustPositions = new Float32Array(dustCount * 3);
+  const dustGeometry = new THREE.BufferGeometry();
+  dustGeometry.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
+  dustGeometry.setDrawRange(0, 0);
+  const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({
+    map: glowTexture,
+    color: colorHex,
+    size: 0.105,
+    transparent: true,
+    opacity: 0.3,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    sizeAttenuation: true,
+  }));
+  pathGroup.add(dust);
+
   const head = new THREE.Group();
   const core = new THREE.Mesh(
-    new THREE.SphereGeometry(0.065, 18, 18),
+    new THREE.SphereGeometry(0.032, 24, 24),
     new THREE.MeshBasicMaterial({ color: colorHex }),
   );
   head.add(core);
@@ -88,28 +103,30 @@ function createComet(
     map: glowTexture,
     color: colorHex,
     transparent: true,
-    opacity: 0.94,
+    opacity: 0.58,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   }));
-  halo.scale.set(0.88, 0.88, 1);
+  halo.scale.set(0.68, 0.68, 1);
   head.add(halo);
   const flare = new THREE.Sprite(new THREE.SpriteMaterial({
     map: glowTexture,
     color: 0xffffff,
     transparent: true,
-    opacity: 0.3,
+    opacity: 0.16,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   }));
-  flare.scale.set(0.34, 0.34, 1);
+  flare.scale.set(0.22, 0.22, 1);
   head.add(flare);
   head.position.copy(curve.getPointAt(0));
   pathGroup.add(head);
 
-  return { curve, head, halo, core, tailGeometry, tail };
+  return { curve, head, halo, core, tailGeometry, tail, dustGeometry, dust };
 }
 
+/* PU_IMMERSIVE_COMET_TUNING_V3: two soft, short wakes; no full-screen rail. */
+/* PU_COSMIC_DEEP_SPACE_V4: two actors, volumetric wakes, layered convergence bloom. */
 export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -188,6 +205,28 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
     }));
     scene.add(stars);
 
+    // A farther, quieter star layer gives the camera real depth during exploration.
+    const depthStarCount = 520;
+    const depthStarPositions = new Float32Array(depthStarCount * 3);
+    for (let index = 0; index < depthStarCount; index += 1) {
+      const radius = 7 + Math.random() * 25;
+      const angle = Math.random() * Math.PI * 2;
+      depthStarPositions[index * 3] = Math.cos(angle) * radius;
+      depthStarPositions[index * 3 + 1] = (Math.random() - 0.5) * 20;
+      depthStarPositions[index * 3 + 2] = -22 - Math.random() * 24;
+    }
+    const depthStarGeometry = new THREE.BufferGeometry();
+    depthStarGeometry.setAttribute('position', new THREE.BufferAttribute(depthStarPositions, 3));
+    const depthStars = new THREE.Points(depthStarGeometry, new THREE.PointsMaterial({
+      color: universe.theme.secondary,
+      size: 0.052,
+      transparent: true,
+      opacity: 0.42,
+      sizeAttenuation: true,
+      depthWrite: false,
+    }));
+    scene.add(depthStars);
+
     const nebulaTextureCanvas = document.createElement('canvas');
     nebulaTextureCanvas.width = 128;
     nebulaTextureCanvas.height = 128;
@@ -258,6 +297,130 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
     meetingRing.position.set(0, 1.62, 0);
     sceneGroup.add(meetingRing);
 
+    const meetingOuterRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.34, 0.352, 96),
+      new THREE.MeshBasicMaterial({ color: secondColor, transparent: true, opacity: 0.075, side: THREE.DoubleSide, depthWrite: false }),
+    );
+    meetingOuterRing.position.set(0, 1.62, -0.035);
+    sceneGroup.add(meetingOuterRing);
+
+    const meetingHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: firstColor,
+      transparent: true,
+      opacity: 0.12,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }));
+    meetingHalo.position.set(0, 1.62, -0.06);
+    meetingHalo.scale.set(1.55, 1.55, 1);
+    sceneGroup.add(meetingHalo);
+
+    // PU_COSMIC_DNA_HELIX_V7: soft pearl-like star heads and a denser, airy double wake.
+    const figureEightRigs = [firstColor, secondColor].map((colorHex) => {
+      const starGroup = new THREE.Group();
+      const starCore = new THREE.Mesh(
+        new THREE.SphereGeometry(0.026, 24, 24),
+        new THREE.MeshBasicMaterial({ color: colorHex }),
+      );
+      starGroup.add(starCore);
+      const starGlint = new THREE.Mesh(
+        new THREE.SphereGeometry(0.009, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xfff7e8, transparent: true, opacity: 0.86 }),
+      );
+      starGroup.add(starGlint);
+
+      const starGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: colorHex,
+        transparent: true,
+        opacity: 0.46,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }));
+      starGlow.scale.set(0.27, 0.27, 1);
+      starGroup.add(starGlow);
+      sceneGroup.add(starGroup);
+
+      const trailCount = 72;
+      const trailPositions = new Float32Array(trailCount * 3);
+      const trailGeometry = new THREE.BufferGeometry();
+      trailGeometry.setAttribute('position', new THREE.BufferAttribute(trailPositions, 3));
+      trailGeometry.setDrawRange(0, 0);
+      const trail = new THREE.Points(trailGeometry, new THREE.PointsMaterial({
+        map: glowTexture,
+        color: colorHex,
+        size: 0.072,
+        transparent: true,
+        opacity: 0.17,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        sizeAttenuation: true,
+      }));
+      sceneGroup.add(trail);
+      return { group: starGroup, halo: starGlow, trailGeometry, trail };
+    });
+
+    // PU_COSMIC_DNA_HELIX_V6: faint cross-rungs make the twin spiral paths read like DNA.
+    const helixRungCount = 10;
+    const helixRungPositions = new Float32Array(helixRungCount * 2 * 3);
+    const helixRungGeometry = new THREE.BufferGeometry();
+    helixRungGeometry.setAttribute('position', new THREE.BufferAttribute(helixRungPositions, 3));
+    const helixRungMaterial = new THREE.LineBasicMaterial({
+      color: 0xd8c49b,
+      transparent: true,
+      opacity: 0.065,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const helixRungs = new THREE.LineSegments(helixRungGeometry, helixRungMaterial);
+    sceneGroup.add(helixRungs);
+
+    // PU_COSMIC_DNA_HELIX_V7: a warm bloom, an expanding shock ring and tiny star sparks.
+    const helixMergeFlash = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: 0xfff2d7,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }));
+    helixMergeFlash.position.set(0, 1.62, 0.12);
+    helixMergeFlash.scale.set(0.12, 0.12, 1);
+    sceneGroup.add(helixMergeFlash);
+
+    const helixMergeRingMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffe7bd, transparent: true, opacity: 0,
+      side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    const helixMergeRing = new THREE.Mesh(new THREE.RingGeometry(0.075, 0.091, 96), helixMergeRingMaterial);
+    helixMergeRing.position.set(0, 1.62, 0.08);
+    sceneGroup.add(helixMergeRing);
+
+    const helixMergeOuterMaterial = new THREE.MeshBasicMaterial({
+      color: secondColor, transparent: true, opacity: 0,
+      side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    const helixMergeOuterRing = new THREE.Mesh(new THREE.RingGeometry(0.13, 0.145, 96), helixMergeOuterMaterial);
+    helixMergeOuterRing.position.set(0, 1.62, 0.055);
+    sceneGroup.add(helixMergeOuterRing);
+
+    const mergeSparkCount = 16;
+    const mergeSparks = Array.from({ length: mergeSparkCount }, (_, index) => {
+      const spark = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: index % 2 === 0 ? firstColor : secondColor,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }));
+      spark.scale.set(0.018, 0.018, 1);
+      spark.position.set(0, 1.62, 0.14);
+      sceneGroup.add(spark);
+      return spark;
+    });
+
     const clock = new THREE.Clock();
     let journeyStart: number | null = null;
     let cameraTargetX = 0;
@@ -276,11 +439,11 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
       comet.head.position.copy(point);
       const tangent = comet.curve.getTangentAt(clamped);
       comet.head.rotation.z = Math.atan2(tangent.y, tangent.x) - Math.PI / 2;
-      const pulse = 1 + Math.sin(time * 2.05 + phase) * 0.085;
-      comet.halo.scale.set(0.9 * pulse, 0.9 * pulse, 1);
+      const pulse = 1 + Math.sin(time * 1.35 + phase) * 0.035;
+      comet.halo.scale.set(0.68 * pulse, 0.68 * pulse, 1);
       comet.core.scale.setScalar(pulse);
 
-      const tailStart = Math.max(0, clamped - 0.2);
+      const tailStart = Math.max(0, clamped - 0.105);
       const positions = comet.tailGeometry.attributes.position as THREE.BufferAttribute;
       for (let index = 0; index <= 46; index += 1) {
         const positionAt = tailStart + (clamped - tailStart) * (index / 46);
@@ -289,7 +452,28 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
       }
       positions.needsUpdate = true;
       comet.tailGeometry.setDrawRange(0, clamped > 0.008 ? 47 : 0);
-      (comet.tail.material as THREE.LineBasicMaterial).opacity = 0.88 * Math.min(1, clamped * 7);
+      (comet.tail.material as THREE.LineBasicMaterial).opacity = 0.22 * Math.min(1, clamped * 7);
+
+      // Dust is spread gently around the curve; older particles drift wider and dimmer.
+      const dustPositions = comet.dustGeometry.attributes.position as THREE.BufferAttribute;
+      for (let index = 0; index < 54; index += 1) {
+        const age = index / 53;
+        const dustProgress = Math.max(0, clamped - age * 0.11);
+        const dustPoint = comet.curve.getPointAt(dustProgress);
+        const dustTangent = comet.curve.getTangentAt(dustProgress);
+        const spread = 0.012 + age * 0.075;
+        const drift = Math.sin(time * 0.72 + index * 1.91 + phase) * spread;
+        const depthDrift = Math.cos(time * 0.58 + index * 2.37 + phase) * (0.012 + age * 0.038);
+        dustPositions.setXYZ(
+          index,
+          dustPoint.x - dustTangent.y * drift,
+          dustPoint.y + dustTangent.x * drift,
+          dustPoint.z + depthDrift,
+        );
+      }
+      dustPositions.needsUpdate = true;
+      comet.dustGeometry.setDrawRange(0, clamped > 0.008 ? Math.max(2, Math.floor(Math.min(1, clamped * 7) * 54)) : 0);
+      (comet.dust.material as THREE.PointsMaterial).opacity = 0.27 * Math.min(1, clamped * 6);
     };
 
     let frameId = 0;
@@ -299,9 +483,124 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
       const time = clock.elapsedTime;
       stars.rotation.y = Math.sin(time * 0.018) * 0.025;
       stars.rotation.x = Math.cos(time * 0.013) * 0.012;
+      depthStars.rotation.y = -time * 0.008;
+      depthStars.rotation.x = Math.sin(time * 0.011) * 0.006;
+      sceneGroup.rotation.y = Math.sin(time * 0.075) * 0.012;
+      sceneGroup.rotation.x = Math.cos(time * 0.061) * 0.006;
+
+      // PU_COSMIC_DNA_HELIX_V7: an organic twin helix that narrows into one shared point.
+      // The two strands climb together, leave a soft continuous wake, then meet at the existing convergence centre.
+      const helixAngle = time * 0.78;
+      const riseProgress = (time * 0.034) % 1;
+      const mergeProgress = 0.9;
+      const riseY = -2.8 + Math.min(riseProgress / mergeProgress, 1) * 4.42;
+      const entryEase = THREE.MathUtils.smoothstep(riseProgress, 0.018, 0.11);
+      const mergeEase = THREE.MathUtils.smoothstep(riseProgress, 0.78, mergeProgress);
+      const edgeFade = Math.min(
+        THREE.MathUtils.smoothstep(riseProgress, 0, 0.055),
+        1 - THREE.MathUtils.smoothstep(riseProgress, 0.965, 1),
+      );
+      const radiusEase = entryEase * (1 - mergeEase);
+      const helixRadius = 0.66;
+      const helixDepth = 0.54;
+      const helixCenterZBase = -0.55;
+      const trailTurns = Math.PI * 2 * 1.25;
+      const trailProgressSpan = trailTurns * 0.034 / 0.78;
+      const helixTrailCount = 72;
+
+      figureEightRigs.forEach((rig, rigIndex) => {
+        const theta = helixAngle + rigIndex * Math.PI;
+        const x = Math.cos(theta) * helixRadius * radiusEase;
+        const z = helixCenterZBase * (1 - mergeEase) + Math.sin(theta) * helixDepth * radiusEase;
+        const breathing = 0.94 + Math.sin(time * 1.65 + rigIndex * 1.4) * 0.045;
+        const pulse = breathing * (1 - mergeEase * 0.22);
+
+        rig.group.position.set(x, riseY, z);
+        rig.group.rotation.y = -theta;
+        rig.group.rotation.z = Math.sin(time * 0.82 + rigIndex * 1.8) * 0.055;
+        rig.group.scale.setScalar(pulse);
+        rig.halo.scale.set(0.255 * pulse, 0.255 * pulse, 1);
+        (rig.halo.material as THREE.SpriteMaterial).opacity = 0.48 * edgeFade * (0.78 + Math.sin(time * 1.25 + rigIndex) * 0.12);
+        (rig.trail.material as THREE.PointsMaterial).opacity = 0.19 * edgeFade;
+
+        const trailPositions = rig.trailGeometry.attributes.position as THREE.BufferAttribute;
+        for (let pointIndex = 0; pointIndex < helixTrailCount; pointIndex += 1) {
+          const trailAge = pointIndex / (helixTrailCount - 1);
+          const trailTheta = theta - trailAge * trailTurns;
+          const pastProgress = Math.max(0, riseProgress - trailAge * trailProgressSpan);
+          const pastEntry = THREE.MathUtils.smoothstep(pastProgress, 0.018, 0.11);
+          const pastMerge = THREE.MathUtils.smoothstep(pastProgress, 0.78, mergeProgress);
+          const pastRadius = helixRadius * pastEntry * (1 - pastMerge);
+          const pastDepth = helixDepth * pastEntry * (1 - pastMerge);
+          const pastCenterZ = helixCenterZBase * (1 - pastMerge);
+          const pastY = -2.8 + Math.min(pastProgress / mergeProgress, 1) * 4.42;
+          trailPositions.setXYZ(
+            pointIndex,
+            Math.cos(trailTheta) * pastRadius,
+            pastY,
+            pastCenterZ + Math.sin(trailTheta) * pastDepth,
+          );
+        }
+        trailPositions.needsUpdate = true;
+        rig.trailGeometry.setDrawRange(0, edgeFade > 0.025 ? helixTrailCount : 0);
+        rig.group.visible = edgeFade > 0.015;
+        rig.trail.visible = edgeFade > 0.015;
+      });
+
+      // Subtle connector glints follow the history of the strands; they never form a hard ladder.
+      const rungPositions = helixRungGeometry.attributes.position as THREE.BufferAttribute;
+      for (let rungIndex = 0; rungIndex < helixRungCount; rungIndex += 1) {
+        const age = (rungIndex + 0.5) / helixRungCount;
+        const rungAngle = helixAngle - age * trailTurns;
+        const pastProgress = Math.max(0, riseProgress - age * trailProgressSpan);
+        const pastEntry = THREE.MathUtils.smoothstep(pastProgress, 0.018, 0.11);
+        const pastMerge = THREE.MathUtils.smoothstep(pastProgress, 0.78, mergeProgress);
+        const pastRadius = helixRadius * pastEntry * (1 - pastMerge);
+        const pastDepth = helixDepth * pastEntry * (1 - pastMerge);
+        const pastCenterZ = helixCenterZBase * (1 - pastMerge);
+        const rungY = -2.8 + Math.min(pastProgress / mergeProgress, 1) * 4.42;
+        const ax = Math.cos(rungAngle) * pastRadius;
+        const az = pastCenterZ + Math.sin(rungAngle) * pastDepth;
+        const bx = Math.cos(rungAngle + Math.PI) * pastRadius;
+        const bz = pastCenterZ + Math.sin(rungAngle + Math.PI) * pastDepth;
+        rungPositions.setXYZ(rungIndex * 2, ax, rungY, az);
+        rungPositions.setXYZ(rungIndex * 2 + 1, bx, rungY, bz);
+      }
+      rungPositions.needsUpdate = true;
+      helixRungMaterial.opacity = 0.065 * edgeFade;
+      helixRungs.visible = edgeFade > 0.035;
+
+      // At mergeProgress both star heads are exactly at (0, 1.62, 0): bloom + expanding rings + sparks.
+      const mergeFlashPulse = Math.exp(-Math.pow((riseProgress - mergeProgress) / 0.012, 2));
+      const mergeFlashScale = 0.16 + mergeFlashPulse * 2.75;
+      helixMergeFlash.scale.set(mergeFlashScale, mergeFlashScale, 1);
+      (helixMergeFlash.material as THREE.SpriteMaterial).opacity = 0.94 * mergeFlashPulse;
+      helixMergeRing.scale.setScalar(0.45 + mergeFlashPulse * 4.25);
+      helixMergeRingMaterial.opacity = 0.48 * mergeFlashPulse;
+      helixMergeOuterRing.scale.setScalar(0.35 + mergeFlashPulse * 6.1);
+      helixMergeOuterMaterial.opacity = 0.29 * mergeFlashPulse;
+      mergeSparks.forEach((spark, index) => {
+        const angle = (index / mergeSparkCount) * Math.PI * 2 + time * 0.12;
+        const radius = 0.1 + mergeFlashPulse * (0.3 + (index % 3) * 0.075);
+        spark.position.set(
+          Math.cos(angle) * radius,
+          1.62 + Math.sin(angle) * radius * 0.72,
+          0.14 + Math.sin(angle * 2) * 0.075,
+        );
+        const sparkScale = 0.012 + mergeFlashPulse * 0.026;
+        spark.scale.set(sparkScale, sparkScale, 1);
+        (spark.material as THREE.SpriteMaterial).opacity = 0.82 * mergeFlashPulse;
+      });
+
       nebulae.rotation.z = Math.sin(time * 0.012) * 0.008;
       meetingRing.rotation.z = time * 0.055;
-      (meetingRing.material as THREE.MeshBasicMaterial).opacity = 0.14 + Math.sin(time * 1.1) * 0.04;
+      meetingOuterRing.rotation.z = -time * 0.024;
+      const meetingPulse = 1 + Math.sin(time * 0.72) * 0.035;
+      meetingRing.scale.setScalar(meetingPulse);
+      meetingOuterRing.scale.setScalar(1 + Math.sin(time * 0.52 + 0.8) * 0.025);
+      meetingHalo.scale.set(1.48 * meetingPulse, 1.48 * meetingPulse, 1);
+      (meetingRing.material as THREE.MeshBasicMaterial).opacity = 0.13 + Math.sin(time * 0.82) * 0.035;
+      (meetingHalo.material as THREE.SpriteMaterial).opacity = 0.085 + (Math.sin(time * 0.72) + 1) * 0.025;
 
       let progress = 0;
       if (journeyStart !== null) {

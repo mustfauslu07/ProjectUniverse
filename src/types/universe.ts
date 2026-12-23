@@ -2,7 +2,7 @@ export type Locale = 'tr' | 'en';
 export type AccessMode = 'unlisted' | 'password';
 export type UniverseStatus = 'draft' | 'published' | 'archived';
 export type ThemeId = 'white-gold' | 'violet' | 'rose';
-export type ExperienceId = 'cosmic-timeline' | 'cinematic-story' | 'memory-journal';
+export type ExperienceId = 'cosmic-timeline' | 'cinematic-story' | 'memory-journal' | 'birthday-page';
 
 export interface UniverseMemory {
   id: string;
@@ -38,6 +38,8 @@ export interface UniverseConfig {
   personTwoLabel: string;
   meetingDate: string;
   meetingCaption: string;
+  birthdayMessage?: string;
+  birthdayLetter?: string;
   memoriesLabel: string;
   scrollHint: string;
   soundOnLabel: string;

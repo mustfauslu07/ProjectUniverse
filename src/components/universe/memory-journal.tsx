@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { UniverseConfig, UniverseMemory } from '@/types/universe';
 
@@ -14,7 +14,7 @@ type ExperienceStyle = CSSProperties & {
 export function MemoryJournalExperience({ universe }: ExperienceProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [opened, setOpened] = useState(false);
-  const [revealedIds, setRevealedIds] = useState<string[]>([]);
+
   const [selectedMemory, setSelectedMemory] = useState<UniverseMemory | null>(null);
   const [soundOn, setSoundOn] = useState(false);
   const memories = useMemo(
@@ -27,13 +27,6 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
     '--journal-bg': '#17130f',
   } as ExperienceStyle;
 
-  useEffect(() => {
-    if (!opened) return;
-    const timers = memories.map((memory) => window.setTimeout(() => {
-      setRevealedIds((current) => current.includes(memory.id) ? current : [...current, memory.id]);
-    }, Math.max(0, memory.appearAt) * 1000));
-    return () => timers.forEach(window.clearTimeout);
-  }, [opened, memories]);
 
   const openJournal = async () => {
     setOpened(true);
@@ -80,13 +73,12 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
 
         <div className="journal-memory-grid">
           {memories.map((memory, index) => {
-            const visible = revealedIds.includes(memory.id);
+
             return (
-              <article className={`journal-memory ${index % 2 ? 'is-tilted-left' : 'is-tilted-right'} ${visible ? 'is-revealed' : 'is-pending'}`} key={memory.id}>
-                <button type="button" className="journal-polaroid" onClick={() => visible && setSelectedMemory(memory)} disabled={!visible}>
+              <article className={`journal-memory ${index % 2 ? 'is-tilted-left' : 'is-tilted-right'}`} key={memory.id}>
+                <button type="button" className="journal-polaroid" onClick={() => setSelectedMemory(memory)}>
                   <div className="journal-polaroid-photo">
                     {memory.photo ? <img src={memory.photo} alt={memory.photoAlt || memory.title} loading="lazy" /> : <span>✦</span>}
-                    {!visible ? <span className="journal-pending">{isTr ? 'Birazdan…' : 'Coming soon…'}</span> : null}
                   </div>
                   <span className="journal-polaroid-caption">{memory.title}</span>
                 </button>

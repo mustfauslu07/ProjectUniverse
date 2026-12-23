@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 import { useEffect, useMemo, useState } from 'react';
 import type { ChangeEvent } from 'react';
@@ -22,6 +22,7 @@ const experienceOptions: Array<{ id: ExperienceId; name: string; description: st
   { id: 'cosmic-timeline', name: 'Cosmic Timeline', description: 'İki kuyruklu yıldız, 3D uzay ve ışıklı anı durakları.' },
   { id: 'cinematic-story', name: 'Cinematic Story', description: 'Tam ekran fotoğraflar ve film gibi bölüm geçişleri.' },
   { id: 'memory-journal', name: 'Memory Journal', description: 'Polaroid fotoğraflar ve nostaljik anı defteri.' },
+  { id: 'birthday-page', name: 'Doğum Günü Sayfası', description: 'Kutlama sahnesi, anı galerisi, açılabilir mektup ve dilek anı.' },
 ];
 
 const themes: Record<ThemeId, UniverseConfig['theme']> = {
@@ -223,6 +224,8 @@ export function UniverseStudio() {
             personTwoLabel: row.person_two_label,
             meetingDate: row.meeting_date,
             meetingCaption: row.meeting_caption,
+            birthdayMessage: row.birthday_message ?? '',
+            birthdayLetter: row.birthday_letter ?? '',
             memoriesLabel: row.memories_label,
             scrollHint: row.scroll_hint,
             soundOnLabel: locale === 'tr' ? 'Sesi aç' : 'Sound on',
@@ -407,6 +410,8 @@ export function UniverseStudio() {
         person_two_label: universe.personTwoLabel,
         meeting_date: universe.meetingDate,
         meeting_caption: universe.meetingCaption,
+        birthday_message: universe.birthdayMessage ?? '',
+        birthday_letter: universe.birthdayLetter ?? '',
         memories_label: universe.memoriesLabel,
         scroll_hint: universe.scrollHint,
         theme: universe.theme as unknown as Json,
@@ -436,6 +441,15 @@ export function UniverseStudio() {
       });
       if (saveError) throw saveError;
       if (typeof savedId !== 'string') throw new Error('Bulut kaydı tamamlandı ancak evren kimliği alınamadı.');
+
+      if (universe.experience === 'birthday-page' || universe.birthdayMessage || universe.birthdayLetter) {
+        const { error: birthdayContentError } = await supabase.rpc('save_birthday_content', {
+          p_universe_id: savedId,
+          p_message: universe.birthdayMessage ?? '',
+          p_letter: universe.birthdayLetter ?? '',
+        });
+        if (birthdayContentError) throw birthdayContentError;
+      }
 
       if (universe.accessMode === 'password') {
         if (accessPassword.length > 0) {
@@ -587,7 +601,35 @@ setNoticeError(true);
     }));
   };
 
-  const setExperience = (experience: ExperienceId) => updateUniverse('experience', experience);
+  const setExperience = (experience: ExperienceId) => {
+    setDraft((current) => {
+      const isStarterDraft =
+        current.universe.title === 'Bizim Küçük Evrenimiz' &&
+        current.universe.introLineOne === 'Bazı yollar' &&
+        current.universe.introLineTwo === 'birbirini bulur.';
+      if (experience === 'birthday-page' && isStarterDraft) {
+        return {
+          ...current,
+          universe: {
+            ...current.universe,
+            experience,
+            title: 'İyi ki Doğdun',
+            introEyebrow: 'BUGÜN SENİN GÜNÜN',
+            introLineOne: 'İyi ki',
+            introLineTwo: 'doğdun.',
+            enterLabel: 'Sürprizi aç',
+            meetingDate: 'DOĞUM GÜNÜN',
+            meetingCaption: 'Nice güzel yaşlara, birlikte biriktireceğimiz anılara.',
+            birthdayMessage: 'Bugün, senin varlığınla güzelleşen bütün anları kutlamak için güzel bir sebep. İyi ki varsın.',
+            birthdayLetter: 'Yeni yaşın sana sağlık, huzur, bolca kahkaha ve kalbinden geçen güzellikleri getirsin. Kendinle gurur duyacağın, sevildiğini her gün hissedeceğin ve hayallerine biraz daha yaklaştığın bir yıl olsun.',
+            memoriesLabel: 'GÜZEL ANILARIMIZ',
+            scrollHint: 'Sürprizini keşfet',
+          },
+        };
+      }
+      return { ...current, universe: { ...current.universe, experience } };
+    });
+  };
   const setTheme = (themeId: ThemeId) => updateUniverse('theme', themes[themeId]);
 
   if (previewOpen) {
@@ -646,7 +688,14 @@ setNoticeError(true);
               <label className="studio-field"><span>Başlatma butonu</span><input value={universe.enterLabel} maxLength={45} onChange={(event) => updateUniverse('enterLabel', event.target.value)} /></label>
               <label className="studio-field"><span>İki kişinin kısa etiketi</span><div className="studio-inline-fields"><input aria-label="Birinci kişi etiketi" value={universe.personOneLabel} maxLength={18} onChange={(event) => updateUniverse('personOneLabel', event.target.value)} /><input aria-label="İkinci kişi etiketi" value={universe.personTwoLabel} maxLength={18} onChange={(event) => updateUniverse('personTwoLabel', event.target.value)} /></div></label>
               <label className="studio-field"><span>Özel tarih</span><input value={universe.meetingDate} maxLength={35} onChange={(event) => updateUniverse('meetingDate', event.target.value)} /></label>
-              <label className="studio-field"><span>Tarihin alt yazısı</span><input value={universe.meetingCaption} maxLength={85} onChange={(event) => updateUniverse('meetingCaption', event.target.value)} /></label>
+              <label className="studio-field"><span>{universe.experience === 'birthday-page' ? 'Kutlama alt yazısı' : 'Tarihin alt yazısı'}</span><input value={universe.meetingCaption} maxLength={85} onChange={(event) => updateUniverse('meetingCaption', event.target.value)} /></label>
+              {universe.experience === 'birthday-page' ? (
+                <>
+                  <div className="studio-birthday-copy-note"><strong>Doğum günü metinleri</strong><span>Açılış mesajını ve mektubu buradan kişiselleştir. Değişiklikler önizlemede görünür ve buluta kaydedilir.</span></div>
+                  <label className="studio-field studio-field-wide"><span>Açılışta görünecek özel mesaj</span><textarea rows={4} maxLength={420} value={universe.birthdayMessage ?? ''} onChange={(event) => updateUniverse('birthdayMessage', event.target.value)} /><small>En fazla 420 karakter.</small></label>
+                  <label className="studio-field studio-field-wide"><span>Açılabilir doğum günü mektubu</span><textarea rows={6} maxLength={1800} value={universe.birthdayLetter ?? ''} onChange={(event) => updateUniverse('birthdayLetter', event.target.value)} /><small>En fazla 1800 karakter. Mektup, ziyaretçi tarafından açıldığında gösterilir.</small></label>
+                </>
+              ) : null}
             </div>
           </section>
 

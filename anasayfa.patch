@@ -1,0 +1,210 @@
+diff --git a/src/app/home.module.css b/src/app/home.module.css
+new file mode 100644
+index 0000000..ccd01ea
+--- /dev/null
++++ b/src/app/home.module.css
+@@ -0,0 +1,38 @@
++.page{--rose:#efd3d4;--paper:#fffaf8;--ink:#3a0f20;--red:#b81f38;--night:#151a3d;min-height:100vh;overflow:hidden;background:var(--rose);color:var(--ink);font:400 17px/1.6 'Bricolage Grotesque',system-ui,sans-serif}
++.page h1,.page h2,.page h3{font-weight:800;line-height:1.02;letter-spacing:-.025em;margin:0 0 20px;text-wrap:balance}
++.page h1{font-size:clamp(46px,7vw,92px)}
++.page h2{font-size:clamp(32px,4.5vw,56px)}
++.page h3{font-size:clamp(26px,3vw,38px)}
++.page p{max-width:46ch;margin:0 0 28px}
++.page a:focus-visible{outline:3px solid var(--red);outline-offset:4px}
++.nav,.hero,.list,.close,.footer{max-width:1160px;margin:0 auto;padding-left:24px;padding-right:24px}
++.nav{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding-top:24px}
++.logo{font-weight:800;font-size:20px}
++.links{display:flex;gap:24px;font-size:15px}
++.links a:hover{color:var(--red)}
++.hero{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:center;padding-top:72px;padding-bottom:120px}
++.actions{display:flex;flex-wrap:wrap;align-items:center;gap:24px}
++.button{display:inline-block;background:var(--red);color:#fff;font-weight:600;padding:15px 26px;border-radius:999px}
++.button:hover{background:var(--ink)}
++.plain{font-weight:600;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
++.page figure{margin:0;background:var(--paper);padding:12px 12px 6px;box-shadow:0 18px 40px -18px #3a0f2088;color:var(--ink)}
++.page figure img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
++.page figcaption{font:500 24px/1.5 'Caveat',cursive;text-align:center}
++.pile{display:grid}
++.pile figure{grid-area:1/1;width:min(320px,78%);justify-self:start;transform:rotate(-8deg)}
++.pile figure+figure{justify-self:end;margin-top:90px;transform:rotate(5deg);transition:transform .35s}
++.pile:hover figure+figure{transform:rotate(1deg) translate(14px,10px)}
++.list{padding-bottom:40px}
++.row{display:grid;grid-template-columns:1.35fr 1fr;gap:56px;align-items:center;margin-top:56px}
++.row:nth-of-type(even) .stage{order:2}
++.stage{display:grid;place-items:center;min-height:380px;border-radius:6px}
++.stage figure{width:220px;transform:rotate(-4deg);transition:transform .35s}
++.stage:hover figure{transform:rotate(0) scale(1.04)}
++.sky{background:radial-gradient(1.5px 1.5px at 20px 30px,#fff 60%,transparent) 0 0/130px 110px,var(--night)}
++.film{background:linear-gradient(#000 0 44px,transparent 44px calc(100% - 44px),#000 calc(100% - 44px)),#6d1f33}
++.book{background:repeating-linear-gradient(transparent 0 31px,#3a0f2022 31px 32px),var(--paper)}
++.close{padding-top:100px;padding-bottom:100px;text-align:center}
++.close p{margin-left:auto;margin-right:auto}
++.footer{padding-top:24px;padding-bottom:32px;border-top:1px solid #3a0f2033;font-size:14px}
++@media(max-width:760px){.hero,.row{grid-template-columns:1fr}.hero{padding-top:48px;padding-bottom:64px}.row{gap:24px}.row:nth-of-type(even) .stage{order:0}.stage{min-height:320px}.links{gap:16px}}
++@media(prefers-reduced-motion:reduce){.page figure{transition:none!important}}
+diff --git a/src/app/page.tsx b/src/app/page.tsx
+index 6974702..04a4cff 100644
+--- a/src/app/page.tsx
++++ b/src/app/page.tsx
+@@ -1,120 +1,62 @@
+ import Link from 'next/link';
++import s from './home.module.css';
+ 
+ const experiences = [
+-  {
+-    number: '01',
+-    name: 'Cosmic Timeline',
+-    subtitle: 'İki yıldızın buluştuğu evren',
+-    description: 'Kuyruklu yıldızlar, 3D derinlik ve uzayda oluşan anı tarihleri.',
+-    href: '/u/demo-turkce',
+-    className: 'experience-preview cosmic-preview',
+-    tag: '3D · SİNEMATİK',
+-  },
+-  {
+-    number: '02',
+-    name: 'Cinematic Story',
+-    subtitle: 'Birlikte yazılan film gibi hikâye',
+-    description: 'Tam ekran fotoğraflar, bölüm bölüm ilerleyen bir anlatım ve sinematik geçişler.',
+-    href: '/u/demo-cinematic',
+-    className: 'experience-preview cinematic-preview',
+-    tag: 'FOTOĞRAF · HİKÂYE',
+-  },
+-  {
+-    number: '03',
+-    name: 'Memory Journal',
+-    subtitle: 'Dijital bir anı defteri',
+-    description: 'Polaroid fotoğraflar, el yazısı hissi ve sayfa sayfa açılan anılar.',
+-    href: '/u/demo-journal',
+-    className: 'experience-preview journal-preview',
+-    tag: 'NOSTALJİK · SICAK',
+-  },
++  { name: 'Cosmic Timeline', line: 'İki yol, tek bir gökyüzü', text: 'İki kuyruklu yıldız ilerledikçe anılarınız tarihleriyle birlikte uzayda belirir.', href: '/u/demo-turkce', look: s.sky, photo: '/memories/demo-start.svg', caption: '30 Aralık' },
++  { name: 'Cinematic Story', line: 'Sizin filminiz', text: 'Tam ekran fotoğraflar, bölüm bölüm açılan bir hikâye.', href: '/u/demo-cinematic', look: s.film, photo: '/memories/demo-memory.svg', caption: 'Birinci bölüm' },
++  { name: 'Memory Journal', line: 'Sayfa sayfa anılar', text: 'Kapağı açılan bir defter, içinde polaroidler ve notlar.', href: '/u/demo-journal', look: s.book, photo: '/memories/demo-future.svg', caption: 'bizim küçük defterimiz' },
+ ];
+ 
+ export default function HomePage() {
+   return (
+-    <main className="site-shell">
+-      <div className="site-stars" />
+-      <nav className="site-nav">
+-        <Link href="/" className="site-logo">PROJECT <span>UNIVERSE</span></Link>
+-        <div className="nav-links">
+-          <a href="#experiences">Deneyimler</a>
++    <main className={s.page}>
++      <link rel="stylesheet" precedence="default" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Caveat:wght@500&display=swap" />
++      <nav className={s.nav}>
++        <Link href="/" className={s.logo}>Project Universe</Link>
++        <div className={s.links}>
++          <a href="#ornekler">Örnekler</a>
+           <Link href="/u/demo-english">English demo</Link>
+-          <Link className="nav-cta" href="/auth">Hesabım</Link>
++          <Link href="/auth">Hesabım</Link>
+         </div>
+       </nav>
+ 
+-      <section className="hero">
+-        <div className="eyebrow">A story, made into an experience</div>
+-        <h1>Memories that<br /><em>find their form.</em></h1>
+-        <p className="hero-copy">Fotoğraflarınızı, tarihleriniz ve size özel kelimeleri; keşfedilebilir, sinematik veya nostaljik bir dijital hediyeye dönüştürün. Hazır deneyimlerden birini seçin ya da sizin için özel olarak tasarlayalım.</p>
+-        <div className="hero-actions">
+-          <Link className="primary-button" href="/studio">Kendi evrenini oluştur</Link>
+-          <Link className="secondary-button" href="#experiences">Tasarımları keşfet</Link>
+-        </div>
+-      </section>
+-
+-      <section className="experience-gallery" id="experiences">
+-        <div className="experience-gallery-heading">
+-          <div>
+-            <div className="eyebrow">THE EXPERIENCE COLLECTION</div>
+-            <h2>Her hikâyenin <em>bir yolu var.</em></h2>
++      <section className={s.hero}>
++        <div>
++          <h1>Ona anılarınızdan bir hediye yapın.</h1>
++          <p>Fotoğraflarınızı, tarihlerinizi ve yalnızca ikinizin anlayacağı cümleleri ekleyin. Ortaya, ona gönderebileceğiniz bir sayfa çıksın.</p>
++          <div className={s.actions}>
++            <Link className={s.button} href="/studio">Hediyeni hazırla</Link>
++            <a className={s.plain} href="#ornekler">Önce örneklere bak</a>
+           </div>
+-          <p>Üç farklı görünüm. Aynı kişisel anı sistemi. Sana en çok benzeyeni keşfet.</p>
+         </div>
+-        <div className="experience-cards">
+-          {experiences.map((experience) => (
+-            <article className="experience-choice" key={experience.href}>
+-              <Link href={experience.href} className={experience.className} aria-label={`${experience.name} demosunu aç`}>
+-                <span className="preview-number">{experience.number}</span>
+-                {experience.className.includes('cosmic') ? (
+-                  <>
+-                    <span className="preview-comet preview-comet-one" />
+-                    <span className="preview-comet preview-comet-two" />
+-                    <span className="preview-star preview-star-one" />
+-                    <span className="preview-star preview-star-two" />
+-                    <span className="preview-date">30 DECEMBER</span>
+-                  </>
+-                ) : null}
+-                {experience.className.includes('cinematic') ? (
+-                  <>
+-                    <span className="cinema-photo cinema-photo-back" />
+-                    <span className="cinema-photo cinema-photo-front" />
+-                    <span className="cinema-title">our story<br /><i>in moments</i></span>
+-                  </>
+-                ) : null}
+-                {experience.className.includes('journal') ? (
+-                  <>
+-                    <span className="journal-card journal-card-back" />
+-                    <span className="journal-card journal-card-front"><i>✦</i><b>Our little<br />memories</b><small>VOL. 01</small></span>
+-                    <span className="journal-sticker">♡</span>
+-                  </>
+-                ) : null}
+-                <span className="preview-open">ÖRNEĞİ GÖR ↗</span>
+-              </Link>
+-              <div className="experience-choice-copy">
+-                <div className="experience-tag">{experience.tag}</div>
+-                <h3>{experience.name}</h3>
+-                <strong>{experience.subtitle}</strong>
+-                <p>{experience.description}</p>
+-                <Link href={experience.href} className="experience-text-link">Canlı demoyu keşfet <span>↗</span></Link>
+-              </div>
+-            </article>
+-          ))}
++        <div className={s.pile} aria-hidden="true">
++          <figure><img src="/memories/demo-memory.svg" alt="" /><figcaption>o gün hava buz gibiydi</figcaption></figure>
++          <figure><img src="/memories/demo-start.svg" alt="" /><figcaption>her şeyin başladığı gün</figcaption></figure>
+         </div>
+       </section>
+ 
+-      <section className="service-choice">
+-        <div>
+-          <div className="eyebrow">MADE FOR YOU OR MADE BY YOU</div>
+-          <h2>Sen oluştur,<br /><em>ya da biz tasarlayalım.</em></h2>
+-        </div>
+-        <div className="service-copy">
+-          <p>Hazır deneyimlerden birini seçip kendi fotoğraflarınla kişiselleştirebilir veya tamamen sana özel bir tasarım için bizimle çalışabilirsin.</p>
+-          <Link className="primary-button" href="/studio">Başlamaya hazır ol</Link>
+-        </div>
++      <section id="ornekler" className={s.list}>
++        <h2>Aynı anılar, üç ayrı anlatım</h2>
++        {experiences.map((e) => (
++          <article key={e.href} className={s.row}>
++            <Link href={e.href} className={`${s.stage} ${e.look}`} aria-label={`${e.name} demosunu aç`}>
++              <figure><img src={e.photo} alt="" /><figcaption>{e.caption}</figcaption></figure>
++            </Link>
++            <div>
++              <h3>{e.line}</h3>
++              <p>{e.text}</p>
++              <Link href={e.href} className={s.plain}>{e.name} demosunu aç</Link>
++            </div>
++          </article>
++        ))}
+       </section>
+ 
+-      <footer className="site-footer">An independent digital gift experience · Experience preview build</footer>
++      <section className={s.close}>
++        <h2>Kendin yap ya da bize bırak</h2>
++        <p>Hazır anlatımlardan birini kendin doldurabilirsin. Tamamen size özel bir tasarım istersen birlikte çalışabiliriz.</p>
++        <Link className={s.button} href="/studio">Studio’yu aç</Link>
++      </section>
++      <footer className={s.footer}>Project Universe, bağımsız bir dijital hediye atölyesi.</footer>
+     </main>
+   );
+ }
