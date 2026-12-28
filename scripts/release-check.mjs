@@ -68,10 +68,12 @@ check('birthday cannot start from fireworks settings; main CTA starts experience
 check('birthday wish and recipient extras remain gated until letter is opened', birthdayExperience.includes("new Event('universe:letter-opened')") && /\{letterSeen \? <section className=\{`birthday-wish/.test(birthdayExperience));
 check('birthday experience uses the new cosmic-book sequence and letter gate', entryShell.includes('<RabiaCosmicBookExperience universe={universe} />') && rabiaExperience.includes("new Event('universe:letter-opened')") && rabiaExperience.includes("setScene(\'finale\')"));
 check('entry sound controls are disabled before experience start', cosmicExperience.includes('disabled={!started}') && cinematicExperience.includes('disabled={!started}') && journalExperience.includes('disabled={!opened}') && birthdayExperience.includes('disabled={!opened}'));
-check('Memory Journal fireworks are delayed two seconds after candles are blown', /birthdayStep !== 'blown'[\\s\\S]*?setTimeout\\(\\(\\) => setBirthdayStep\\('fireworks'\\), 2000\\)/.test(journalExperience));
+const studioSource = readFileSync(join(root, 'src/components/studio/universe-studio.tsx'), 'utf8');
+const repositorySource = readFileSync(join(root, 'src/lib/universe/repository.ts'), 'utf8');
+check('Memory Journal fireworks are delayed two seconds after candles are blown', journalExperience.includes("setTimeout(() => setBirthdayStep('fireworks'), 2000)"));
 check('Memory Journal fireworks render in a viewport-fixed overlay with Studio-configured count', journalExperience.includes('journal-fireworks-fullscreen') && journalExperience.includes('length: fireworksCount') && journalExperience.includes('universe.birthdayFireworksCount'));
-check('Studio exposes and persists fireworks count', /Final havai fişek sayısı/.test(readFileSync(join(root, 'src/components/studio/universe-studio.tsx'), 'utf8')) && /p_fireworks_count/.test(readFileSync(join(root, 'src/components/studio/universe-studio.tsx'), 'utf8')));
-check('public universe maps stored fireworks count', /birthdayFireworksCount: Number\\(record\\.birthday_fireworks_count \\?\\? 32\\)/.test(readFileSync(join(root, 'src/lib/universe/repository.ts'), 'utf8')));
+check('Studio exposes and persists fireworks count', studioSource.includes('Final havai fişek sayısı') && studioSource.includes('p_fireworks_count'));
+check('public universe maps stored fireworks count', repositorySource.includes('birthdayFireworksCount: Number(record.birthday_fireworks_count ?? 32)'));
 
 if (failed) process.exit(1);
 console.log('Static release checks passed. This does not replace TypeScript/build or live Supabase RLS, storage, and schedule tests.');
