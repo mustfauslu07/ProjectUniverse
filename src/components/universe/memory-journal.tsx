@@ -22,6 +22,19 @@ type ExperienceStyle = CSSProperties & {
 const pageEffects: PageEffect[] = ['paper', 'cinema', 'soft', 'ink'];
 const PAGE_TURN_DURATIONS: Record<PageEffect, number> = { paper: 960, cinema: 840, soft: 1040, ink: 980 };
 
+const heartSparkPoints = [
+  [0,-27],[9,-34],[20,-33],[28,-25],[30,-14],[26,-4],[18,5],[0,23],
+  [-18,5],[-26,-4],[-30,-14],[-28,-25],[-20,-33],[-9,-34],
+  [5,-25],[15,-25],[23,-18],[23,-11],[17,-2],[0,14],
+  [-17,-2],[-23,-11],[-23,-18],[-15,-25],
+] as const;
+const letterRSparkPoints = [
+  [-18,-25],[-18,-15],[-18,-5],[-18,5],[-18,15],[-18,25],
+  [-8,-25],[2,-25],[12,-25],[18,-19],[18,-11],[12,-4],
+  [2,-1],[-8,-1],[2,5],[9,12],[16,20],[22,27],
+  [-8,-13],[2,-13],[10,-11],[10,-7],[2,-7],[-8,-7],
+] as const;
+
 export function MemoryJournalExperience({ universe }: ExperienceProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const pagesRef = useRef<HTMLElement>(null);
@@ -456,27 +469,32 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
     </main>
     {birthdayStep === 'fireworks' && typeof document !== 'undefined' ? createPortal(
       <div className="journal-fireworks journal-fireworks-fullscreen" aria-hidden="true">
-        {Array.from({ length: fireworksCount }, (_, i) => (
-          <i
-            key={i}
-            style={{
-              '--firework-delay': `${i * 65}ms`,
-              '--firework-x': `${6 + ((i * 0.618033988749895) % 1) * 88}%`,
-              '--firework-y': `${8 + ((i * 0.4142135623730951) % 1) * 84}%`,
-            } as CSSProperties}
-          >
-            {Array.from({ length: 14 }, (_, particle) => (
-              <b
-                key={particle}
-                style={{
-                  '--particle-angle': `${particle * (360 / 14) + (i % 4) * 5}deg`,
-                  '--particle-distance': `${28 + ((particle * 7 + i * 3) % 6) * 7}px`,
-                  '--particle-delay': `${(particle % 4) * 18}ms`,
-                } as CSSProperties}
-              />
-            ))}
-          </i>
-        ))}
+        {Array.from({ length: fireworksCount }, (_, i) => {
+          const isHeart = ((i * 17 + 5) % 11) < 5;
+          const points = isHeart ? heartSparkPoints : letterRSparkPoints;
+          return (
+            <i
+              key={i}
+              className={isHeart ? 'is-heart-burst' : 'is-letter-r-burst'}
+              style={{
+                '--firework-delay': `${i * 110}ms`,
+                '--firework-x': `${6 + ((i * 0.618033988749895) % 1) * 88}%`,
+                '--firework-y': `${8 + ((i * 0.4142135623730951) % 1) * 84}%`,
+              } as CSSProperties}
+            >
+              {points.map(([x, y], particle) => (
+                <b
+                  key={particle}
+                  style={{
+                    '--particle-x': `${x * 1.55}px`,
+                    '--particle-y': `${y * 1.55}px`,
+                    '--particle-delay': `${(particle % 5) * 22}ms`,
+                  } as CSSProperties}
+                />
+              ))}
+            </i>
+          );
+        })}
       </div>,
       document.body,
     ) : null}
