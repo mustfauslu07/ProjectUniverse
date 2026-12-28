@@ -37,7 +37,6 @@ export default function Sky({ show }: { show: number }) {
     let width = 0;
     let height = 0;
     let frameId = 0;
-    let frame = 0;
     const particles: Particle[] = [];
     const rockets: Rocket[] = [];
 
@@ -107,7 +106,6 @@ export default function Sky({ show }: { show: number }) {
     });
 
     const draw = () => {
-      frame += 1;
       context.clearRect(0, 0, width, height);
 
       for (let index = rockets.length - 1; index >= 0; index -= 1) {
