@@ -33,7 +33,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
   const [bookPage, setBookPage] = useState(0);
   const [turning, setTurning] = useState<PageTurn | null>(null);
   const [isMobile, setIsMobile] = useState(false);
-  const [birthdayStep, setBirthdayStep] = useState<'letter' | 'cake' | 'fireworks' | null>(null);
+  const [birthdayStep, setBirthdayStep] = useState<'letter' | 'fireworks' | null>(null);
 
   const memories = useMemo(
     () => [...universe.memories].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -278,6 +278,20 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
   return (
     <main className="memory-journal" style={style} lang={universe.locale}>
       <div className="journal-paper-noise" aria-hidden="true" />
+      <div className="journal-global-fireworks" aria-hidden="true">
+        {Array.from({ length: 36 }, (_, i) => (
+          <i
+            key={i}
+            style={{
+              '--firework-x': `${(i * 37 + 9) % 96 + 2}%`,
+              '--firework-y': `${(i * 53 + 7) % 88 + 4}%`,
+              '--firework-delay': `${(i % 12) * 430}ms`,
+              '--firework-duration': `${2200 + (i % 4) * 350}ms`,
+              '--firework-hue': `${(i * 41) % 360}`,
+            } as CSSProperties}
+          />
+        ))}
+      </div>
       <header className="journal-header">
         <a href="/" className="journal-brand">PROJECT UNIVERSE <span>✦</span></a>
         <div>{isTr ? 'KÜÇÜK BİR ANI DEFTERİ' : 'A LITTLE BOOK OF MEMORIES'}</div>
@@ -297,6 +311,16 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
           <div className="journal-cover-ornament" aria-hidden="true">✧</div>
           <p>{universe.meetingDate} · {universe.meetingCaption}</p>
           <button type="button" onClick={openJournal}>{isTr ? 'Defteri aç' : 'Open the journal'} <span>→</span></button>
+          <div className="journal-cover-birthday">
+            <div className="journal-cake" role="img" aria-label={isTr ? 'Yanan mumlarıyla doğum günü pastası' : 'Birthday cake with lit candles'}>
+              <div className="journal-cake-candles"><i/><i/><i/></div>
+              <div className="journal-cake-icing"/>
+              <div className="journal-cake-body"><span>✦</span><span>✧</span><span>✦</span></div>
+              <div className="journal-cake-plate"/>
+            </div>
+            <span>{isTr ? 'İYİ Kİ DOĞDUN RABİA' : 'HAPPY BIRTHDAY RABIA'}</span>
+            <p>{universe.birthdayMessage?.trim() || (isTr ? 'Dilerim birlikte daha nice güzel anı biriktiririz.' : 'Here is to many more beautiful memories together.')}</p>
+          </div>
           <small>{isTr ? 'SİZE ÖZEL HAZIRLANDI' : 'MADE JUST FOR YOU'}</small>
         </div>
       </section>
@@ -390,22 +414,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
             <p>{universe.birthdayLetter?.trim() || (isTr ? 'Buraya sana söylemek istediğim her şeyi yazacağım. Bu mektubu Studio’dan dilediğin zaman düzenleyebilirsin.' : 'Your personal letter will appear here.')}</p>
             <strong>{isTr ? 'Sevgiyle, Mustafa' : 'With love, Mustafa'}</strong>
           </article>
-          <button type="button" className="journal-birthday-next" onClick={() => setBirthdayStep('cake')}>{isTr ? 'Bir dilek tut' : 'Make a wish'} <i>→</i></button>
-        </section>
-      ) : null}
-
-      {birthdayStep === 'cake' ? (
-        <section className="journal-birthday-scene journal-cake-scene" aria-live="polite">
-          <span className="journal-birthday-kicker">{isTr ? 'İYİ Kİ DOĞDUN' : 'HAPPY BIRTHDAY'}</span>
-          <h2>{isTr ? 'Yeni yaşın kalbin kadar güzel olsun.' : 'May your new year be as lovely as your heart.'}</h2>
-          <p>{universe.birthdayMessage?.trim() || (isTr ? 'Dilerim birlikte daha nice güzel anı biriktiririz.' : 'Here is to many more beautiful memories together.')}</p>
-          <div className="journal-cake" role="img" aria-label={isTr ? 'Üzerinde yanan mumlar olan doğum günü pastası' : 'Birthday cake with lit candles'}>
-            <div className="journal-cake-candles"><i/><i/><i/></div>
-            <div className="journal-cake-icing"/>
-            <div className="journal-cake-body"><span>✦</span><span>✧</span><span>✦</span></div>
-            <div className="journal-cake-plate"/>
-          </div>
-          <button type="button" className="journal-birthday-next" onClick={() => setBirthdayStep('fireworks')}>{isTr ? 'Mumları üfle' : 'Blow out the candles'} <i>✧</i></button>
+          <button type="button" className="journal-birthday-next" onClick={() => setBirthdayStep('fireworks')}>{isTr ? 'Bir dilek tut' : 'Make a wish'} <i>→</i></button>
         </section>
       ) : null}
 
