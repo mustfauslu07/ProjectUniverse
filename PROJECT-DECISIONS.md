@@ -1,45 +1,44 @@
-# Project Universe — Product decisions
+# Project Universe — Product and release decisions (V2.0)
 
-| Decision | Current choice |
+| Area | Current decision/status |
 |---|---|
 | Market | Turkish + English |
-| Selling model | Hybrid: self-serve studio + custom done-for-you service |
-| Personalization | Standard options + premium bespoke customization |
-| Public page access | Customer chooses unlisted link or password protection |
-| Hosting duration | Package-specific; expiry stored per universe |
-| Account methods | Email/password + Google OAuth |
-| Brand | Temporary working name only; final brand undecided |
-| Experience templates | Cosmic Timeline, Cinematic Story, Memory Journal; Infinite Constellation planned |
+| Selling model | Hybrid: self-serve Studio and custom done-for-you option |
+| Experiences | Cosmic Timeline, Cinematic Story, Memory Journal, Birthday Page |
+| Account | Supabase email/password; Google OAuth is available when enabled in Supabase |
+| Cloud persistence | Authenticated save RPC; private media bucket; owner-scoped reads/writes |
+| Public access | Unlisted link or password-protected link |
+| Hosting | 90/180/365/730/1095 day draft selection; live expiry must be extended through a verified business process |
+| Local recovery | Debounced browser-local Studio recovery; not a cloud backup |
+| Data portability | Authenticated JSON export for account-owned text/config/order/asset metadata |
+| Admin | Read-only overview, restricted by `ADMIN_USER_IDS` |
+| Payment | Not integrated; do not accept or confirm paid orders automatically |
+| Brand/domain | Working name; final business identity and production domain still need confirmation |
 
-## Product architecture rule
+## Architecture rules
 
-All customer universes use the same `UniverseConfig` and `UniverseMemory` content model. The `experience` field selects the presentation template. Customer data controls text, media paths, locale, theme, timing, access mode and hosting expiry. A template must not contain customer-specific names, photos or copy.
+All customer experiences share one `UniverseConfig` / `UniverseMemory` content model; the `experience` field selects a presentation. Customer data, not template source, supplies names, photographs, text, theme, locale, dates, sound settings and access configuration.
 
-## Template status
+Secrets remain server-only. Public visitors access data through narrow RPC functions and short-lived signed media URLs; they do not receive direct database table enumeration rights. Unlisted links must not be described as password-secure.
 
-- `cosmic-timeline`: implemented; original two-comet Three.js renderer.
-- `cinematic-story`: first responsive template implemented; chapter layout and timed memory reveal.
-- `memory-journal`: first responsive template implemented; cover-opening interaction, polaroid cards and timed memory reveal.
+## V2.0 included
 
-## Studio MVP status (8 December 2026)
+- Reassembled full route tree with Home, Studio, Dashboard, Account, Admin, Auth, Birthday redirect and `/u/[slug]` routes.
+- Studio local browser recovery with recovery status and reset cleanup; cloud saves remain explicit.
+- Password reset email flow and reset-password completion route.
+- Authenticated account JSON export route and account UI.
+- Same-origin/fetch-site hardening for password unlock API.
+- Auth session refresh coverage for Studio, account, admin and dashboard.
+- Robots/sitemap, route loading/error boundaries, policy drafts and focus styling.
+- Read-only RLS audit script and release file checks.
 
-The `/studio` page now provides a local-browser editor for selecting one of the three experiences, changing text/theme/language, creating and reordering memories, compressing photo previews, setting `appearAt` seconds, selecting a draft hosting duration, previewing via the real renderer, saving in localStorage and exporting JSON. It is a prototype only: no cloud persistence, real customer publishing, protected media, password access, payment or hosting enforcement.
+## Still external / not represented as live
 
-## Unfinished capabilities (do not sell as live yet)
+- Payment provider checkout, signed webhook processing, refunds and invoices.
+- Hosting renewal automation and renewal notifications.
+- Transactional email campaigns/support ticketing.
+- Account deletion and fully automated retention cleanup.
+- Production observability, scheduled verified backups and disaster recovery.
+- Final KVKK/privacy and consumer-contract review.
 
-- Authenticated/server-backed customer editor and dashboard (a browser-local Studio MVP now exists at `/studio`; it is not connected to Supabase persistence).
-- Server-backed Studio save/load with owner-scoped RLS.
-- Upload pipeline to private object storage and signed media URL route.
-- Password verification and unlock session.
-- Password reset and account recovery configuration.
-- Order checkout and provider webhook.
-- Automated publish/unpublish based on hosting expiry.
-- Data export/deletion tooling and retention jobs.
-
-
-## Current implementation milestone
-
-- Authenticated cloud draft persistence via `save_universe_draft` RPC.
-- Dashboard listing and reopen flow for owned draft records.
-- Cloud save currently persists text/settings and memory metadata only; photo previews remain in local browser storage until private Storage upload is implemented.
-- Next required customer-data step: private photo upload, media metadata records, signed media delivery, and safe cleanup.
+These are not implemented with fake success states. They require provider choice, live secrets, business policy and explicit operational tests.

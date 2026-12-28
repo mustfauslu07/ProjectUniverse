@@ -1,15 +1,18 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import Link from 'next/link';
 import { demoUniverses } from '@/lib/universe/demo-data';
 import type { ExperienceId, Locale, ThemeId, UniverseConfig, UniverseMemory } from '@/types/universe';
 import { UniversePreview } from '@/components/studio/universe-preview';
+import { PhotoCropEditor } from '@/components/studio/photo-crop-editor';
+import { RevisionHistoryPanel } from '@/components/studio/revision-history-panel';
 import { createBrowserSupabaseClient } from '@/lib/supabase/client';
 import type { Json } from '@/types/json';
 
 const MAX_DRAFT_IMAGE_CHARS = 1_900_000;
+const LOCAL_DRAFT_KEY = 'project-universe:studio-recovery:v2';
 
 type StudioDraft = {
   universe: UniverseConfig;
@@ -19,16 +22,17 @@ type StudioDraft = {
 };
 
 const experienceOptions: Array<{ id: ExperienceId; name: string; description: string }> = [
-  { id: 'cosmic-timeline', name: 'Cosmic Timeline', description: 'İki kuyruklu yıldız, 3D uzay ve ışıklı anı durakları.' },
+  { id: 'cosmic-timeline', name: 'Cosmic Timeline', description: 'İki ışıklı yıldızın buluştuğu 3D uzay ve kişisel anı durakları.' },
   { id: 'cinematic-story', name: 'Cinematic Story', description: 'Tam ekran fotoğraflar ve film gibi bölüm geçişleri.' },
   { id: 'memory-journal', name: 'Memory Journal', description: 'Polaroid fotoğraflar ve nostaljik anı defteri.' },
-  { id: 'birthday-page', name: 'Doğum Günü Sayfası', description: 'Kutlama sahnesi, anı galerisi, açılabilir mektup ve dilek anı.' },
+  { id: 'birthday-page', name: 'Doğum Günü Sayfası', description: 'Yıldızlı giriş, açılabilir 3D anı kitabı, kişisel mektup ve galaksi finali.' },
 ];
 
 const themes: Record<ThemeId, UniverseConfig['theme']> = {
   'white-gold': { id: 'white-gold', background: '#03040a', star: '#efe6d8', accent: '#e7c98c', secondary: '#f3eee5' },
   violet: { id: 'violet', background: '#05040b', star: '#e8e0f4', accent: '#c7a8ff', secondary: '#f1edf8' },
   rose: { id: 'rose', background: '#09050b', star: '#f5dce7', accent: '#e8a9c6', secondary: '#faedf3' },
+  emerald: { id: 'emerald', background: '#03100e', star: '#ddf4e9', accent: '#74d8b2', secondary: '#dffaf0' },
 };
 
 function makeId() {
@@ -58,6 +62,19 @@ function createInitialDraft(): StudioDraft {
       hostingExpiresAt: null,
       musicUrl: undefined,
       musicEnabled: false,
+      musicPlaylist: [],
+      voiceMessageUrl: '',
+      voiceMessageAssetId: undefined,
+      releaseAt: null,
+      openingMode: 'direct',
+      openingTitle: 'Sana küçük bir sürprizim var',
+      openingMessage: '',
+      welcomeMessage: 'Bu küçük evreni senin için hazırladım. Her köşesinde birlikte biriktirdiğimiz bir an var.',
+      openingQuestion: '',
+      openingHint: '',
+      recipientRepliesEnabled: false,
+      recipientReplyPrompt: 'Bu küçük evren sende nasıl bir his bıraktı?',
+      linkExpiresAt: null,
       memories: [
         {
           id: makeId(),
@@ -82,6 +99,14 @@ function createInitialDraft(): StudioDraft {
       ],
     },
   };
+}
+
+function formatLocalDateTimeInput(value: string | null | undefined): string {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const localDate = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return localDate.toISOString().slice(0, 16);
 }
 
 function slugify(value: string) {
@@ -144,10 +169,22 @@ export function UniverseStudio() {
   const [notice, setNotice] = useState('');
   const [noticeError, setNoticeError] = useState(false);
   const [photoBusyId, setPhotoBusyId] = useState<string | null>(null);
+  const [photoEditor, setPhotoEditor] = useState<{ memoryId: string; source: string; filename: string } | null>(null);
+  const [openingAnswer, setOpeningAnswer] = useState('');
+  const [draggingMemoryId, setDraggingMemoryId] = useState<string | null>(null);
   const [cloudBusy, setCloudBusy] = useState(false);
+  const [cloudDraftLoaded, setCloudDraftLoaded] = useState(false);
+  const [cloudAutosaveStatus, setCloudAutosaveStatus] = useState<'idle' | 'waiting' | 'saved'>('idle');
+  const cloudFingerprintRef = useRef('');
+  const draftRef = useRef(draft);
+  draftRef.current = draft;
+  const saveCloudRef = useRef<(() => Promise<void>) | null>(null);
   const [loginRequired, setLoginRequired] = useState(false);
   const [accessPassword, setAccessPassword] = useState('');
   const [passwordConfigured, setPasswordConfigured] = useState(false);
+  const [localRecoveryReady, setLocalRecoveryReady] = useState(false);
+  const [localRecoveryEnabled, setLocalRecoveryEnabled] = useState(false);
+  const [localRecoveryStatus, setLocalRecoveryStatus] = useState<'ready' | 'saving' | 'saved' | 'unavailable'>('ready');
 
   const { universe } = draft;
   const imageBytes = useMemo(
@@ -158,6 +195,56 @@ export function UniverseStudio() {
   useEffect(() => {
     setReady(true);
   }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    const cloudUniverseId = new URLSearchParams(window.location.search).get('universe');
+    if (cloudUniverseId) {
+      // Cloud records are loaded from the authenticated database first. Never
+      // overwrite them with an unrelated browser-local draft during hydration.
+      setLocalRecoveryEnabled(false);
+      setLocalRecoveryReady(false);
+      return;
+    }
+
+    setLocalRecoveryEnabled(true);
+    try {
+      const raw = window.localStorage.getItem(LOCAL_DRAFT_KEY);
+      if (raw) {
+        const parsed: unknown = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && 'universe' in parsed) {
+          const candidate = parsed as StudioDraft;
+          if (candidate.universe && typeof candidate.universe.slug === 'string'
+            && Array.isArray(candidate.universe.memories)
+            && ['cosmic-timeline', 'cinematic-story', 'memory-journal', 'birthday-page'].includes(candidate.universe.experience)) {
+            setDraft(candidate);
+            setNotice('Bu cihazda bulunan son taslağın geri yüklendi. Buluta kaydetmediğin değişiklikleri kaybolmadan düzenlemeye devam edebilirsin.');
+            setNoticeError(false);
+          }
+        }
+      }
+      setLocalRecoveryStatus('ready');
+    } catch (error) {
+      console.warn('Project Universe local draft recovery could not be read:', error);
+      setLocalRecoveryStatus('unavailable');
+    }
+    setLocalRecoveryReady(true);
+  }, [ready]);
+
+  useEffect(() => {
+    if (!ready || !localRecoveryReady || !localRecoveryEnabled || isUuid(draft.universe.id)) return;
+    setLocalRecoveryStatus('saving');
+    const timer = window.setTimeout(() => {
+      try {
+        window.localStorage.setItem(LOCAL_DRAFT_KEY, JSON.stringify({ ...draft, savedAt: new Date().toISOString() }));
+        setLocalRecoveryStatus('saved');
+      } catch (error) {
+        console.warn('Project Universe local draft recovery could not be saved:', error);
+        setLocalRecoveryStatus('unavailable');
+      }
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [ready, localRecoveryReady, localRecoveryEnabled, draft]);
 
   useEffect(() => {
     if (!ready) return;
@@ -226,6 +313,14 @@ export function UniverseStudio() {
             meetingCaption: row.meeting_caption,
             birthdayMessage: row.birthday_message ?? '',
             birthdayLetter: row.birthday_letter ?? '',
+            cosmicMergeMessage: row.cosmic_merge_message ?? '',
+            skyEventAt: formatLocalDateTimeInput(row.sky_event_at),
+            skyLocation: row.sky_location ?? '',
+            skyLatitude: row.sky_latitude ?? undefined,
+            skyLongitude: row.sky_longitude ?? undefined,
+            capsuleTitle: row.capsule_title ?? '',
+            capsuleMessage: row.capsule_message ?? '',
+            capsuleUnlockAt: formatLocalDateTimeInput(row.capsule_unlock_at),
             memoriesLabel: row.memories_label,
             scrollHint: row.scroll_hint,
             soundOnLabel: locale === 'tr' ? 'Sesi aç' : 'Sound on',
@@ -234,6 +329,19 @@ export function UniverseStudio() {
             cometDuration: Number(row.comet_duration),
             musicUrl: row.music_url ?? undefined,
             musicEnabled: row.music_enabled,
+            musicPlaylist: Array.isArray(row.music_playlist) ? row.music_playlist.filter((item: unknown): item is string => typeof item === 'string') : [],
+            voiceMessageUrl: row.voice_message_url ?? '',
+            voiceMessageAssetId: row.voice_message_asset_id ?? undefined,
+            releaseAt: formatLocalDateTimeInput(row.release_at),
+            openingMode: row.opening_mode ?? 'direct',
+            openingTitle: row.opening_title ?? '',
+            openingMessage: row.opening_message ?? '',
+            welcomeMessage: row.welcome_message ?? '',
+            openingQuestion: row.opening_question ?? '',
+            openingHint: row.opening_hint ?? '',
+            recipientRepliesEnabled: row.recipient_replies_enabled ?? false,
+            recipientReplyPrompt: row.recipient_reply_prompt ?? '',
+            linkExpiresAt: formatLocalDateTimeInput(row.link_expires_at),
             accessMode: row.access_mode,
             status: row.status,
             hostingExpiresAt: row.hosting_expires_at,
@@ -245,14 +353,22 @@ export function UniverseStudio() {
               photo: localPhotos.get(memory.id) ?? (memory.photo_asset_id ? `/api/media/${memory.photo_asset_id}` : undefined),
               photoAssetId: memory.photo_asset_id ?? undefined,
               photoAlt: memory.photo_alt ?? '',
+              locationLabel: memory.location_label ?? '',
+              latitude: memory.latitude ?? undefined,
+              longitude: memory.longitude ?? undefined,
               appearAt: Number(memory.appear_at),
               sortOrder: memory.sort_order,
             })),
           };
-          return { ...current, hostingDays: row.draft_hosting_days, universe: loadedUniverse };
+          const restoredDraft = { ...current, hostingDays: row.draft_hosting_days, universe: loadedUniverse };
+          cloudFingerprintRef.current = JSON.stringify(restoredDraft);
+          return restoredDraft;
         });
+        setCloudDraftLoaded(true);
         setPasswordConfigured(Boolean(hasPassword));
         setAccessPassword('');
+        setLocalRecoveryEnabled(false);
+        setLocalRecoveryReady(true);
         setNotice(row.status === 'published' ? 'Yayındaki evren yüklendi. Kaydettiğiniz değişiklikler mevcut yayın bağlantısında saklanır; yayın süresi uzatılmaz.' : 'Bulut taslağı hesabınızdan yüklendi.');
         setNoticeError(false);
       } catch (error) {
@@ -261,7 +377,10 @@ export function UniverseStudio() {
           setNoticeError(true);
         }
       } finally {
-        if (!cancelled) setCloudBusy(false);
+        if (!cancelled) {
+          setCloudBusy(false);
+          setLocalRecoveryReady(true);
+        }
       }
     };
 
@@ -330,6 +449,19 @@ export function UniverseStudio() {
     });
   };
 
+  const reorderMemory = (sourceId: string, targetId: string) => {
+    if (!sourceId || !targetId || sourceId === targetId) return;
+    setDraft((current) => {
+      const memories = [...current.universe.memories].sort((a, b) => a.sortOrder - b.sortOrder);
+      const from = memories.findIndex((item) => item.id === sourceId);
+      const to = memories.findIndex((item) => item.id === targetId);
+      if (from < 0 || to < 0) return current;
+      const [moving] = memories.splice(from, 1);
+      memories.splice(to, 0, moving);
+      return { ...current, universe: { ...current.universe, memories: memories.map((memory, index) => ({ ...memory, sortOrder: index + 1 })) } };
+    });
+  };
+
   const handlePhoto = async (id: string, event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -345,8 +477,8 @@ export function UniverseStudio() {
       if (currentOtherPhotoBytes + dataUrl.length > MAX_DRAFT_IMAGE_CHARS) {
         throw new Error('Bu tarayıcıdaki demo taslağı için toplam fotoğraf boyutu yaklaşık 1,9 MB ile sınırlı. Daha küçük görseller deneyin.');
       }
-      updateMemory(id, { photo: dataUrl, photoAssetId: undefined, photoAlt: file.name.replace(/\.[^.]+$/, '') });
-      setNotice('Fotoğraf hazırlandı. Buluta kaydettiğinde özel depoya yüklenecek.');
+      setPhotoEditor({ memoryId: id, source: dataUrl, filename: file.name.replace(/\.[^.]+$/, '') });
+      setNotice('Fotoğraf kırpma ve döndürme ekranı açıldı.');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Fotoğraf eklenemedi.');
       setNoticeError(true);
@@ -355,7 +487,47 @@ export function UniverseStudio() {
     }
   };
 
+  const uploadVoiceMessage = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!isUuid(universe.id)) {
+      setNotice('Önce evreni buluta kaydet; ardından sesli mektubu özel depoya yükleyebilirsin.');
+      setNoticeError(true);
+      return;
+    }
+    setCloudBusy(true); setNotice('Sesli mektup özel depoya yükleniyor…'); setNoticeError(false);
+    try {
+      const body = new FormData(); body.set('file', file);
+      const response = await fetch(`/api/universes/${encodeURIComponent(universe.id)}/voice`, { method: 'POST', body, cache: 'no-store' });
+      const result = await response.json().catch(() => ({})) as { assetId?: string; error?: string };
+      if (!response.ok || !result.assetId) throw new Error(result.error || 'Sesli mektup yüklenemedi.');
+      updateUniverse('voiceMessageAssetId', result.assetId);
+      updateUniverse('voiceMessageUrl', '');
+      setNotice('Sesli mektup özel depoya yüklendi. Alıcıya yalnızca geçerli hediye erişimiyle dinletilecek.');
+      setNoticeError(false);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Sesli mektup yüklenemedi.');
+      setNoticeError(true);
+    } finally { setCloudBusy(false); }
+  };
+
+  const removeVoiceMessage = async () => {
+    if (!universe.voiceMessageAssetId) return;
+    const supabase = createBrowserSupabaseClient();
+    if (!supabase || !isUuid(universe.id)) return;
+    setCloudBusy(true); setNotice('Sesli mektup bağlantısı kaldırılıyor…');
+    const { error } = await supabase.rpc('set_universe_voice_asset', { p_universe_id: universe.id, p_asset_id: null });
+    setCloudBusy(false);
+    if (error) { setNotice(error.message); setNoticeError(true); return; }
+    updateUniverse('voiceMessageAssetId', undefined);
+    setNotice('Sesli mektup kaldırıldı. Önceki dosya sürüm geçmişi için özel depoda tutulabilir.');
+    setNoticeError(false);
+  };
+
   const saveDraftToCloud = async () => {
+    const draftAtSave = draft;
+    const openingAnswerAtSave = openingAnswer;
     setLoginRequired(false);
     setNotice('');
     setNoticeError(false);
@@ -369,6 +541,34 @@ export function UniverseStudio() {
 
     if (!/^[a-z0-9][a-z0-9-]{2,48}$/.test(universe.slug)) {
       setNotice('Bağlantı adı en az 3 karakter olmalı; küçük harf, rakam ve tire kullanın.');
+      setNoticeError(true);
+      return;
+    }
+
+    // Validate feature settings before save_universe_draft so a failed special-feature
+    // validation can never leave the ordinary universe fields partially saved.
+    if (universe.capsuleUnlockAt && !universe.capsuleMessage?.trim()) {
+      setNotice('Zaman kapsülüne açılma tarihi verdiysen bir mektup da yazmalısın.');
+      setNoticeError(true);
+      return;
+    }
+    if ((universe.skyLatitude == null) !== (universe.skyLongitude == null)) {
+      setNotice('Gökyüzü hesabı için enlem ve boylamı birlikte gir.');
+      setNoticeError(true);
+      return;
+    }
+    if (universe.skyEventAt && (!universe.skyLocation?.trim() || universe.skyLatitude == null || universe.skyLongitude == null)) {
+      setNotice('Gökyüzü haritası için tanışma tarihi, şehir ve koordinatları tamamla.');
+      setNoticeError(true);
+      return;
+    }
+    if (universe.memories.some((memory) => (memory.latitude == null) !== (memory.longitude == null))) {
+      setNotice('Her anı için enlem ve boylamı birlikte gir veya ikisini de boş bırak.');
+      setNoticeError(true);
+      return;
+    }
+    if (universe.releaseAt && universe.linkExpiresAt && new Date(universe.linkExpiresAt).getTime() <= new Date(universe.releaseAt).getTime()) {
+      setNotice('Bağlantı, hediye açılmadan önce sona eremez. Bitiş tarihini ileri al.');
       setNoticeError(true);
       return;
     }
@@ -430,6 +630,9 @@ export function UniverseStudio() {
           title: memory.title,
           body: memory.body,
           photo_alt: memory.photoAlt ?? null,
+          location_label: memory.locationLabel ?? '',
+          latitude: memory.latitude ?? null,
+          longitude: memory.longitude ?? null,
           appear_at: memory.appearAt,
           sort_order: index + 1,
         }));
@@ -450,6 +653,43 @@ export function UniverseStudio() {
         });
         if (birthdayContentError) throw birthdayContentError;
       }
+
+      const { error: cosmicFeaturesError } = await supabase.rpc('save_cosmic_features', {
+        p_universe_id: savedId,
+        p_cosmic_merge_message: universe.cosmicMergeMessage ?? '',
+        p_sky_event_at: universe.skyEventAt ? new Date(universe.skyEventAt).toISOString() : null,
+        p_sky_location: universe.skyLocation ?? '',
+        p_sky_latitude: universe.skyLatitude ?? null,
+        p_sky_longitude: universe.skyLongitude ?? null,
+        p_capsule_title: universe.capsuleTitle ?? '',
+        p_capsule_message: universe.capsuleMessage ?? '',
+        p_capsule_unlock_at: universe.capsuleUnlockAt ? new Date(universe.capsuleUnlockAt).toISOString() : null,
+      });
+      if (cosmicFeaturesError) throw cosmicFeaturesError;
+
+      const { error: deliveryError } = await supabase.rpc('save_gift_delivery_settings', {
+        p_universe_id: savedId,
+        p_release_at: universe.releaseAt ? new Date(universe.releaseAt).toISOString() : null,
+        p_opening_mode: universe.openingMode ?? 'direct',
+        p_opening_title: universe.openingTitle ?? '',
+        p_opening_message: universe.openingMessage ?? '',
+        p_welcome_message: universe.welcomeMessage ?? '',
+        p_opening_question: universe.openingQuestion ?? '',
+        p_opening_hint: universe.openingHint ?? '',
+        p_answer: openingAnswer.trim() || null,
+        p_recipient_replies_enabled: universe.recipientRepliesEnabled ?? false,
+        p_recipient_reply_prompt: universe.recipientReplyPrompt ?? '',
+        p_link_expires_at: universe.linkExpiresAt ? new Date(universe.linkExpiresAt).toISOString() : null,
+      });
+      if (deliveryError) throw deliveryError;
+
+      const { error: mediaSettingsError } = await supabase.rpc('save_universe_media_settings', {
+        p_universe_id: savedId,
+        p_music_playlist: (universe.musicPlaylist ?? []) as unknown as Json,
+        p_voice_message_url: universe.voiceMessageUrl ?? '',
+      });
+      if (mediaSettingsError) throw mediaSettingsError;
+      setOpeningAnswer((current) => current === openingAnswerAtSave ? '' : current);
 
       if (universe.accessMode === 'password') {
         if (accessPassword.length > 0) {
@@ -518,8 +758,36 @@ export function UniverseStudio() {
           return { ...memory, photoAssetId: assetId ?? undefined, photo: assetId ? `/api/media/${assetId}` : undefined };
         }),
       };
-      const savedDraft: StudioDraft = { ...draft, universe: savedUniverse, savedAt: new Date().toISOString() };
-      setDraft(savedDraft);
+      const savedDraft: StudioDraft = { ...draftAtSave, universe: savedUniverse, savedAt: new Date().toISOString() };
+      const latestDraft = draftRef.current;
+      const changedWhileSaving = JSON.stringify(latestDraft) !== JSON.stringify(draftAtSave);
+      cloudFingerprintRef.current = JSON.stringify(savedDraft);
+      if (!changedWhileSaving) {
+        setDraft(savedDraft);
+        setCloudAutosaveStatus('saved');
+        try { window.localStorage.removeItem(LOCAL_DRAFT_KEY); } catch { /* Local recovery is optional. */ }
+        setLocalRecoveryEnabled(false);
+        setLocalRecoveryStatus('ready');
+      } else {
+        // Preserve edits made while the network save/upload was in flight. Only
+        // replace photo data URLs when they are still the same as the snapshot.
+        const savedAssetByMemory = new Map(attachmentRows.map((item) => [item.memory_id, item.asset_id]));
+        setDraft((current) => ({
+          ...current,
+          universe: {
+            ...current.universe,
+            id: savedId,
+            memories: current.universe.memories.map((memory) => {
+              const snapshotMemory = draftAtSave.universe.memories.find((item) => item.id === memory.id);
+              if (!snapshotMemory || memory.photo !== snapshotMemory.photo) return { ...memory, photoAssetId: undefined };
+              const assetId = savedAssetByMemory.get(memory.id) ?? null;
+              return { ...memory, photoAssetId: assetId ?? undefined, photo: assetId ? `/api/media/${assetId}` : undefined };
+            }),
+          },
+        }));
+        setCloudAutosaveStatus('waiting');
+      }
+      setCloudDraftLoaded(true);
       window.history.replaceState({}, '', `/studio?universe=${encodeURIComponent(savedId)}`);
       setNotice(universe.status === 'published' ? 'Yayındaki evren güncellendi. Mevcut bağlantı korundu; yayın süresi uzatılmadı.' : 'Taslak ve fotoğraflar özel bulut deposuna kaydedildi.');
       setNoticeError(false);
@@ -544,6 +812,19 @@ setNoticeError(true);
     }
   };
 
+  saveCloudRef.current = saveDraftToCloud;
+
+  useEffect(() => {
+    if (!ready || !cloudDraftLoaded || !isUuid(draft.universe.id) || cloudBusy) return;
+    const fingerprint = JSON.stringify(draft);
+    if (fingerprint === cloudFingerprintRef.current) { setCloudAutosaveStatus('saved'); return; }
+    setCloudAutosaveStatus('waiting');
+    const timer = window.setTimeout(() => {
+      if (saveCloudRef.current) void saveCloudRef.current();
+    }, 2200);
+    return () => window.clearTimeout(timer);
+  }, [draft, ready, cloudDraftLoaded, cloudBusy]);
+
   const exportDraft = () => {
     const blob = new Blob([JSON.stringify(draft, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -559,6 +840,8 @@ setNoticeError(true);
   const resetDraft = () => {
     if (!window.confirm('Mevcut taslağı silip örnek bilgilerle yeniden başlatmak istiyor musunuz?')) return;
     setDraft(createInitialDraft());
+    try { window.localStorage.removeItem(LOCAL_DRAFT_KEY); } catch { /* Storage may be unavailable in private mode. */ }
+    setLocalRecoveryStatus('ready');
     setPasswordConfigured(false);
     setAccessPassword('');
     window.history.replaceState({}, '', '/studio?new=1');
@@ -630,6 +913,19 @@ setNoticeError(true);
       return { ...current, universe: { ...current.universe, experience } };
     });
   };
+  const applyTemplate = (preset: 'classic' | 'cosmic' | 'minimal' | 'celebrate') => {
+    const presets = {
+      classic: { theme: themes['white-gold'], eyebrow: 'BİZE ÖZEL BİR HİKÂYE', lineOne: 'Bazı anlar', lineTwo: 'hep bizimle kalır.' },
+      cosmic: { theme: themes.violet, eyebrow: 'AYNI GÖKYÜZÜNDE', lineOne: 'Küçük bir evren', lineTwo: 'kadar sonsuz.' },
+      minimal: { theme: themes.emerald, eyebrow: 'BİRLİKTE', lineOne: 'En güzel şey', lineTwo: 'hatırlamak.' },
+      celebrate: { theme: themes.rose, eyebrow: 'BUGÜN SENİN GÜNÜN', lineOne: 'İyi ki', lineTwo: 'varsın.' },
+    } as const;
+    const selected = presets[preset];
+    setDraft((current) => ({ ...current, universe: { ...current.universe, theme: selected.theme, introEyebrow: selected.eyebrow, introLineOne: selected.lineOne, introLineTwo: selected.lineTwo } }));
+    setNotice('Hazır atmosfer uygulandı. Önizleyip metinleri kendine göre düzenleyebilirsin.');
+    setNoticeError(false);
+  };
+
   const setTheme = (themeId: ThemeId) => updateUniverse('theme', themes[themeId]);
 
   if (previewOpen) {
@@ -653,6 +949,7 @@ setNoticeError(true);
             <a href="#story">02 <span>Hikâye</span></a>
             <a href="#memories">03 <span>Anılar</span></a>
             <a href="#settings">04 <span>Yayın ayarları</span></a>
+            <a href="#delivery">05 <span>Teslimat ve sürpriz</span></a>
           </nav>
           <div className="studio-local-note"><span>ⓘ</span> Fotoğraflar buluta kaydedildiğinde özel depoda tutulur; ziyaretçiler yalnızca yayınlanmış evrenlerdeki görsellere erişebilir.</div>
         </aside>
@@ -673,6 +970,15 @@ setNoticeError(true);
                   <span className="studio-option-check">{universe.experience === option.id ? '✓' : '+'}</span>
                 </button>
               ))}
+            </div>
+            <div className="pu-template-picker">
+              <div><strong>Hazır atmosferler</strong><small>Tek dokunuşla renk ve açılış tonunu uygula; metinleri sonradan değiştirebilirsin.</small></div>
+              <div className="pu-template-grid">
+                <button type="button" onClick={() => applyTemplate('classic')}>✦ <span><strong>Romantik Klasik</strong><small>İnci · Şampanya</small></span></button>
+                <button type="button" onClick={() => applyTemplate('cosmic')}>☄ <span><strong>Derin Evren</strong><small>Gece · Menekşe</small></span></button>
+                <button type="button" onClick={() => applyTemplate('minimal')}>◌ <span><strong>Sade Anılar</strong><small>Temiz · Minimal</small></span></button>
+                <button type="button" onClick={() => applyTemplate('celebrate')}>✧ <span><strong>Neşeli Kutlama</strong><small>Gül · Zümrüt</small></span></button>
+              </div>
             </div>
           </section>
 
@@ -699,11 +1005,43 @@ setNoticeError(true);
             </div>
           </section>
 
+            {universe.experience === 'cosmic-timeline' ? (
+              <div className="studio-cosmic-features">
+                <div className="studio-cosmic-features-heading"><span>KOZMİK DENEYİM</span><strong>Birleşme, gökyüzü ve gelecekten gelen not</strong><small>Bu ayarlar ziyaretçinin iki yıldızı birleştirmesinden sonra açılır.</small></div>
+                <label className="studio-field studio-field-wide"><span>Yıldızlar birleşince görünecek gizli mesaj</span><textarea rows={3} maxLength={500} value={universe.cosmicMergeMessage ?? ''} onChange={(event) => updateUniverse('cosmicMergeMessage', event.target.value)} placeholder="İki yolun da sonunda birbirini bulması gibi..." /><small>En fazla 500 karakter.</small></label>
+                <label className="studio-field studio-field-wide"><span>Tanıştığınız şehir</span><input list="cosmic-city-suggestions" value={universe.skyLocation ?? ''} maxLength={120} onChange={(event) => {
+                  const value = event.target.value;
+                  updateUniverse('skyLocation', value);
+                  const cityPresets: Record<string, [number, number]> = {
+                    'antalya, türkiye': [36.8969, 30.7133], 'istanbul, türkiye': [41.0082, 28.9784],
+                    'ankara, türkiye': [39.9334, 32.8597], 'izmir, türkiye': [38.4237, 27.1428],
+                    'bursa, türkiye': [40.1885, 29.0610], 'adana, türkiye': [36.9914, 35.3308],
+                    'gaziantep, türkiye': [37.0662, 37.3833], 'konya, türkiye': [37.8746, 32.4932],
+                    'trabzon, türkiye': [41.0027, 39.7168], 'eskisehir, türkiye': [39.7667, 30.5256],
+                    'eskişehir, türkiye': [39.7667, 30.5256], 'mersin, türkiye': [36.8121, 34.6415],
+                    'muğla, türkiye': [37.2153, 28.3636], 'diyarbakır, türkiye': [37.9144, 40.2306],
+                  };
+                  const coordinates = cityPresets[value.trim().toLocaleLowerCase('tr-TR')];
+                  // Never keep coordinates from the previous city after the location text changes.
+                  updateUniverse('skyLatitude', coordinates?.[0]);
+                  updateUniverse('skyLongitude', coordinates?.[1]);
+                }} placeholder="Antalya, Türkiye" /><datalist id="cosmic-city-suggestions">
+                  <option value="Antalya, Türkiye"/><option value="İstanbul, Türkiye"/><option value="Ankara, Türkiye"/><option value="İzmir, Türkiye"/><option value="Bursa, Türkiye"/><option value="Adana, Türkiye"/><option value="Gaziantep, Türkiye"/><option value="Konya, Türkiye"/><option value="Trabzon, Türkiye"/><option value="Eskişehir, Türkiye"/><option value="Mersin, Türkiye"/><option value="Muğla, Türkiye"/>
+                </datalist><small>Listeden bir şehir seçersen koordinatlar otomatik dolar. Başka bir şehir için koordinatları elle girebilirsin.</small></label>
+                <label className="studio-field"><span>Tanışma tarihi ve saati</span><input type="datetime-local" value={universe.skyEventAt ?? ''} onChange={(event) => updateUniverse('skyEventAt', event.target.value)} /><small>Saat bilinmiyorsa 21.00 seçebilirsin.</small></label>
+                <label className="studio-field"><span>Enlem</span><input type="number" min={-90} max={90} step="any" value={universe.skyLatitude ?? ''} onChange={(event) => updateUniverse('skyLatitude', event.target.value === '' ? undefined : Math.max(-90, Math.min(90, Number(event.target.value))))} placeholder="36.8969" /></label>
+                <label className="studio-field"><span>Boylam</span><input type="number" min={-180} max={180} step="any" value={universe.skyLongitude ?? ''} onChange={(event) => updateUniverse('skyLongitude', event.target.value === '' ? undefined : Math.max(-180, Math.min(180, Number(event.target.value))))} placeholder="30.7133" /></label>
+                <div className="studio-cosmic-divider" />
+                <label className="studio-field studio-field-wide"><span>Zaman kapsülü başlığı</span><input value={universe.capsuleTitle ?? ''} maxLength={120} onChange={(event) => updateUniverse('capsuleTitle', event.target.value)} placeholder="Gelecekteki sana..." /></label>
+                <label className="studio-field studio-field-wide"><span>Zaman kapsülü mektubu</span><textarea rows={5} maxLength={4000} value={universe.capsuleMessage ?? ''} onChange={(event) => updateUniverse('capsuleMessage', event.target.value)} placeholder="Bu mesajı açtığında..." /><small>En fazla 4000 karakter. Kilitli kapsülün metni açılma tarihinden önce ziyaretçiye gönderilmez.</small></label>
+                <label className="studio-field studio-field-wide"><span>Kapsülün açılacağı tarih ve saat</span><input type="datetime-local" value={universe.capsuleUnlockAt ?? ''} onChange={(event) => updateUniverse('capsuleUnlockAt', event.target.value)} /><small>Boş bırakırsan kapsül hemen açılabilir olur.</small></label>
+              </div>
+            ) : null}
           <section className="studio-section" id="memories">
             <div className="studio-section-heading"><span>03</span><div><h3>Anılarını ekle</h3><p>Fotoğraflar, tarihler ve görünme zamanları.</p></div></div>
             <div className="studio-memory-list">
               {universe.memories.slice().sort((a, b) => a.sortOrder - b.sortOrder).map((memory, index) => (
-                <article className="studio-memory-card" key={memory.id}>
+                <article className={`studio-memory-card${draggingMemoryId === memory.id ? ' is-dragging' : ''}`} key={memory.id} draggable onDragStart={(event) => { setDraggingMemoryId(memory.id); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', memory.id); }} onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }} onDrop={(event) => { event.preventDefault(); const sourceId = event.dataTransfer.getData('text/plain') || draggingMemoryId; if (sourceId) reorderMemory(sourceId, memory.id); setDraggingMemoryId(null); }} onDragEnd={() => setDraggingMemoryId(null)}>
                   <div className="studio-memory-card-head"><div><span>ANI {String(index + 1).padStart(2, '0')}</span><strong>{memory.title || 'Yeni anı'}</strong></div><div className="studio-memory-actions"><button type="button" aria-label="Yukarı taşı" disabled={index === 0} onClick={() => moveMemory(memory.id, -1)}>↑</button><button type="button" aria-label="Aşağı taşı" disabled={index === universe.memories.length - 1} onClick={() => moveMemory(memory.id, 1)}>↓</button><button type="button" aria-label="Anıyı sil" onClick={() => removeMemory(memory.id)}>×</button></div></div>
                   <div className="studio-memory-grid">
                     <label className="studio-field"><span>Tarih</span><input value={memory.date} maxLength={40} onChange={(event) => updateMemory(memory.id, { date: event.target.value })} /></label>
@@ -711,6 +1049,8 @@ setNoticeError(true);
                     <label className="studio-field studio-field-wide"><span>Anı metni</span><textarea rows={3} maxLength={700} value={memory.body} onChange={(event) => updateMemory(memory.id, { body: event.target.value })} /></label>
                     <label className="studio-field"><span>Görünme zamanı (saniye)</span><input type="number" min={0} max={3600} value={memory.appearAt} onChange={(event) => updateMemory(memory.id, { appearAt: Math.max(0, Math.min(3600, Number(event.target.value) || 0)) })} /></label>
                     <label className="studio-field"><span>Fotoğraf açıklaması (alt metin)</span><input value={memory.photoAlt ?? ''} maxLength={140} onChange={(event) => updateMemory(memory.id, { photoAlt: event.target.value })} /></label>
+                    <label className="studio-field"><span>Anı konumu</span><input value={memory.locationLabel ?? ''} maxLength={120} placeholder="Örn. Antalya sahili" onChange={(event) => updateMemory(memory.id, { locationLabel: event.target.value })} /></label>
+                    <label className="studio-field"><span>Enlem / Boylam</span><div className="pu-coordinate-inputs"><input type="number" min={-90} max={90} step="any" value={memory.latitude ?? ''} placeholder="36.8969" onChange={(event) => updateMemory(memory.id, { latitude: event.target.value === '' ? undefined : Math.max(-90, Math.min(90, Number(event.target.value))) })} /><input type="number" min={-180} max={180} step="any" value={memory.longitude ?? ''} placeholder="30.7133" onChange={(event) => updateMemory(memory.id, { longitude: event.target.value === '' ? undefined : Math.max(-180, Math.min(180, Number(event.target.value))) })} /></div><small>İki koordinatı birlikte girersen alıcı haritada görebilir. <a href="https://www.openstreetmap.org" target="_blank" rel="noreferrer">Haritadan koordinat bul ↗</a></small></label>
                     <label className="studio-field"><span>Fotoğraf</span><span className="studio-upload-control"><input type="file" accept="image/*" onChange={(event) => void handlePhoto(memory.id, event)} disabled={photoBusyId === memory.id} /><small>{photoBusyId === memory.id ? 'Hazırlanıyor…' : memory.photo ? 'Fotoğraf değiştir' : 'Fotoğraf seç'}</small></span></label>
                   </div>
                   {memory.photo ? <div className="studio-memory-photo-preview"><img src={memory.photo} alt={memory.photoAlt || memory.title} /><div><span>{memory.photoAlt || 'Yüklenen fotoğraf'}</span><button type="button" onClick={() => updateMemory(memory.id, { photo: undefined, photoAssetId: undefined, photoAlt: '' })}>Fotoğrafı kaldır</button></div></div> : null}
@@ -723,7 +1063,7 @@ setNoticeError(true);
           <section className="studio-section" id="settings">
             <div className="studio-section-heading"><span>04</span><div><h3>Görünüm ve yayın ayarları</h3><p>Renk, hareket, erişim ve yayın süresi.</p></div></div>
             <div className="studio-form-grid">
-              <label className="studio-field"><span>Renk teması</span><select value={universe.theme.id} onChange={(event) => setTheme(event.target.value as ThemeId)}><option value="white-gold">White Gold</option><option value="violet">Violet Dream</option><option value="rose">Rose Romance</option></select></label>
+              <label className="studio-field"><span>Renk teması</span><select value={universe.theme.id} onChange={(event) => setTheme(event.target.value as ThemeId)}><option value="white-gold">White Gold</option><option value="violet">Violet Dream</option><option value="rose">Rose Romance</option><option value="emerald">Emerald Dream</option></select></label>
               <label className="studio-field"><span>Kuyruklu yıldız süresi (saniye)</span><input type="number" min={5} max={90} value={universe.cometDuration} onChange={(event) => updateUniverse('cometDuration', Math.max(5, Math.min(90, Number(event.target.value) || 18)))} /></label>
               <label className="studio-field"><span>Hosting süresi (gün)</span><select value={draft.hostingDays} disabled={universe.status === 'published'} onChange={(event) => setDraft((current) => ({ ...current, hostingDays: Number(event.target.value) }))}><option value={90}>90 gün</option><option value={180}>180 gün</option><option value={365}>365 gün</option><option value={730}>730 gün</option><option value={1095}>1095 gün</option></select></label>
               <label className="studio-field"><span>Erişim türü</span><select value={universe.accessMode} onChange={(event) => updateUniverse('accessMode', event.target.value as UniverseConfig['accessMode'])}><option value="unlisted">Bağlantıyı bilenler</option><option value="password">Şifre korumalı</option></select></label>
@@ -733,14 +1073,43 @@ setNoticeError(true);
             <label className="studio-check-row"><input type="checkbox" checked={universe.musicEnabled} disabled={!universe.musicUrl} onChange={(event) => updateUniverse('musicEnabled', event.target.checked)} /><span><strong>Arka plan müziği açık</strong><small>Müzik, ziyaretçinin ilk dokunuşundan sonra başlatılır.</small></span></label>
           </section>
 
+          <section className="studio-section pu-delivery-section" id="delivery">
+            <div className="studio-section-heading"><span>05</span><div><h3>Teslimat ve sürpriz açılışı</h3><p>Hediyenin ne zaman ve nasıl açılacağını belirle.</p></div></div>
+            <div className="studio-form-grid">
+              <label className="studio-field"><span>Hediyenin açılacağı tarih ve saat</span><input type="datetime-local" value={universe.releaseAt ?? ''} onChange={(event) => updateUniverse('releaseAt', event.target.value || null)} /><small>Boş bırakırsan yayınla dediğinde hemen açılır. Zamanlama için en az 5 dakika sonrası seçilmeli.</small></label>
+              <label className="studio-field"><span>Özel bağlantı bitiş tarihi (isteğe bağlı)</span><input type="datetime-local" value={universe.linkExpiresAt ?? ''} onChange={(event) => updateUniverse('linkExpiresAt', event.target.value || null)} /><small>Belirlediğin tarihte bağlantı erişimi sona erer.</small></label>
+              <label className="studio-field"><span>Açılış deneyimi</span><select value={universe.openingMode ?? 'direct'} onChange={(event) => updateUniverse('openingMode', event.target.value as 'direct' | 'sealed' | 'riddle')}><option value="direct">Doğrudan açılış</option><option value="sealed">Mühürlü zarf</option><option value="riddle">Küçük bir bulmaca</option></select></label>
+              <label className="studio-field"><span>Açılış başlığı</span><input maxLength={120} value={universe.openingTitle ?? ''} onChange={(event) => updateUniverse('openingTitle', event.target.value)} placeholder="Sana küçük bir sürprizim var" /></label>
+              <label className="studio-field studio-field-wide"><span>Mühür / zarf üzerindeki mesaj</span><textarea rows={3} maxLength={1200} value={universe.openingMessage ?? ''} onChange={(event) => updateUniverse('openingMessage', event.target.value)} placeholder="Bu mektubu açtığında…" /></label>
+              <label className="studio-field studio-field-wide"><span>Hediye açıldıktan sonra karşılama notu</span><textarea rows={3} maxLength={600} value={universe.welcomeMessage ?? ''} onChange={(event) => updateUniverse('welcomeMessage', event.target.value)} placeholder="Bu küçük evreni senin için hazırladım…" /><small>Alıcı hediyeyi açtıktan sonra hikâyenin altında bu özel notu görecek.</small></label>
+              {universe.openingMode === 'riddle' ? <>
+                <label className="studio-field studio-field-wide"><span>Alıcının göreceği soru</span><input maxLength={240} value={universe.openingQuestion ?? ''} onChange={(event) => updateUniverse('openingQuestion', event.target.value)} placeholder="İlk buluştuğumuz yer neresiydi?" /></label>
+                <label className="studio-field"><span>İpucu (isteğe bağlı)</span><input maxLength={240} value={universe.openingHint ?? ''} onChange={(event) => updateUniverse('openingHint', event.target.value)} /></label>
+                <label className="studio-field"><span>Doğru cevap</span><input type="password" autoComplete="new-password" maxLength={72} value={openingAnswer} onChange={(event) => setOpeningAnswer(event.target.value)} placeholder="Yeni evrende en az 2 karakter" /><small>Boş bırakırsan kayıtlı cevap korunur. Cevap bcrypt ile hashlenir; düz metin saklanmaz.</small></label>
+              </> : null}
+              <label className="studio-field studio-field-wide"><span>Alıcının yanıt bırakması</span><span className="pu-inline-check"><input type="checkbox" checked={Boolean(universe.recipientRepliesEnabled)} onChange={(event) => updateUniverse('recipientRepliesEnabled', event.target.checked)} /> Yanıt alanını aç</span></label>
+              {universe.recipientRepliesEnabled ? <label className="studio-field studio-field-wide"><span>Yanıt alanı sorusu</span><input maxLength={240} value={universe.recipientReplyPrompt ?? ''} onChange={(event) => updateUniverse('recipientReplyPrompt', event.target.value)} placeholder="Bu küçük evren sende nasıl bir his bıraktı?" /></label> : null}
+            </div>
+            <p className="pu-delivery-note">Bulmaca cevapları sunucuda hashlenir. Zamanı gelmeden hediye içeriği ve medyası herkese açılmaz. Yanıtlar yalnızca bu evrenin sahibinin hesabında görünür.</p>
+          </section>
+
+          <section className="studio-section pu-media-settings-section" id="media-settings">
+            <div className="studio-section-heading"><span>06</span><div><h3>Müzik ve sesli mektup</h3><p>Hikâyenin atmosferini birkaç parçayla tamamla.</p></div></div>
+            <label className="studio-field studio-field-wide"><span>Müzik listesi (her satıra bir HTTPS bağlantısı, en fazla 5)</span><textarea rows={4} value={(universe.musicPlaylist ?? []).join('\n')} onChange={(event) => updateUniverse('musicPlaylist', event.target.value.split(/\r?\n/).map((item) => item.trim()).filter(Boolean).slice(0, 5))} placeholder="https://.../song-one.mp3\nhttps://.../song-two.mp3" /><small>Yalnızca paylaşma ve yayınlama hakkına sahip olduğun dosyaları kullan. İlk parça mevcut ana müziğin yerine geçmez; alıcı ayrıca bu listeden seçim yapabilir.</small></label>
+            <div className="studio-field studio-field-wide pu-voice-upload-card"><span>Sesli mektup dosyası (özel depolama · 15 MB)</span><input type="file" accept="audio/mpeg,audio/mp4,audio/ogg,audio/webm,audio/wav" onChange={(event) => void uploadVoiceMessage(event)} disabled={cloudBusy || !isUuid(universe.id)} /><small>{!isUuid(universe.id) ? 'Önce buluta kaydetmelisin. Sonrasında yüklediğin ses yalnızca hediyenin erişim kurallarıyla dinlenir.' : universe.voiceMessageAssetId ? 'Özel ses dosyası yüklü.' : 'MP3, M4A, OGG, WebM veya WAV. Maksimum 15 MB.'}</small>{universe.voiceMessageAssetId ? <div className="pu-voice-upload-actions"><audio controls preload="none" src={`/api/media/${universe.voiceMessageAssetId}`} /><button type="button" className="studio-quiet-button" disabled={cloudBusy} onClick={() => void removeVoiceMessage()}>Sesli mektubu kaldır</button></div> : null}</div>
+            <label className="studio-field studio-field-wide"><span>Alternatif: herkese açık ses bağlantısı</span><input type="url" inputMode="url" maxLength={1000} value={universe.voiceMessageUrl ?? ''} onChange={(event) => { updateUniverse('voiceMessageUrl', event.target.value); if (event.target.value.trim()) updateUniverse('voiceMessageAssetId', undefined); }} placeholder="https://.../voice-letter.mp3" /><small>Bağlantı kullanırsan ses dosyası harici sunucuda olur. Özel yükleme önerilir.</small></label>
+          </section>
+
           <section className="studio-save-panel">
-            <div><span>{universe.status === 'published' ? 'LIVE EDIT' : isUuid(universe.id) ? 'CLOUD DRAFT' : 'NEW DRAFT'}</span><strong>{universe.memories.length} anı · {formatBytes(imageBytes)} fotoğraf verisi</strong><small>Bulut kaydı fotoğrafları özel depoya yükler ve anılarla güvenli biçimde eşleştirir.</small></div>
+            <div><span>{universe.status === 'published' ? 'LIVE EDIT' : isUuid(universe.id) ? 'CLOUD DRAFT' : 'NEW DRAFT'}</span><strong>{universe.memories.length} anı · {formatBytes(imageBytes)} fotoğraf verisi</strong><small>Bulut kaydı fotoğrafları özel depoya yükler ve anılarla güvenli biçimde eşleştirir.</small><small className="studio-local-recovery-status" aria-live="polite">{isUuid(universe.id) ? (cloudAutosaveStatus === 'waiting' ? 'Değişiklikler durduğunda buluta otomatik kaydedilecek…' : cloudAutosaveStatus === 'saved' ? 'Bulut otomatik kaydı etkin · son durum kaydedildi.' : 'Bulut otomatik kaydı hazır.') : localRecoveryStatus === 'saving' ? 'Bu cihazda kurtarma taslağı kaydediliyor…' : localRecoveryStatus === 'saved' ? 'Bu cihazda otomatik kurtarma açık.' : localRecoveryStatus === 'unavailable' ? 'Tarayıcı depolaması kullanılamıyor; JSON yedeği indirmeni öneririz.' : 'Bu cihazda otomatik kurtarma hazır.'}</small></div>
             <div className="studio-save-actions"><button type="button" className="studio-quiet-button" onClick={resetDraft}>Sıfırla</button><button type="button" className="studio-quiet-button" onClick={exportDraft}>JSON indir</button><button type="button" className="studio-preview-button" onClick={() => setPreviewOpen(true)}>Önizle ↗</button><button type="button" className="studio-cloud-save-button" onClick={saveDraftToCloud} disabled={cloudBusy || !ready}>{cloudBusy ? 'Bulut işlemi…' : universe.status === 'published' ? 'Yayını güncelle ↗' : 'Buluta kaydet ↗'}</button></div>
           </section>
           {notice ? <p className={`studio-notice ${noticeError ? 'is-error' : ''}`} role="status">{notice}{loginRequired ? <> <Link href="/auth?next=%2Fstudio">Giriş yap / hesap oluştur ↗</Link></> : null}</p> : null}
           {!ready ? <p className="studio-notice">Önceki taslak yükleniyor…</p> : null}
+          {isUuid(universe.id) ? <RevisionHistoryPanel universeId={universe.id} /> : null}
         </section>
       </div>
+      {photoEditor ? <PhotoCropEditor source={photoEditor.source} onCancel={() => setPhotoEditor(null)} onApply={(dataUrl) => { updateMemory(photoEditor.memoryId, { photo: dataUrl, photoAssetId: undefined, photoAlt: photoEditor.filename }); setPhotoEditor(null); setNotice('Kırpılmış fotoğraf hazır. Buluta kaydettiğinde özel depoya yüklenecek.'); setNoticeError(false); }} /> : null}
     </main>
   );
 }

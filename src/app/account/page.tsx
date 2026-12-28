@@ -1,7 +1,10 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { AccountProfileForm } from '@/components/account/account-profile-form';
+import { AccountDataExport } from '@/components/account/account-data-export';
+
+export const metadata = { title: 'Hesap ayarları', robots: { index: false, follow: false } };
 
 export default async function AccountPage() {
   const supabase = await createServerSupabaseClient();
@@ -48,6 +51,7 @@ export default async function AccountPage() {
             </aside>
           </div>
         )}
+        {!error ? <AccountDataExport /> : null}
       </div>
     </main>
   );

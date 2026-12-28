@@ -1,0 +1,19 @@
+.rabia-sky{position:fixed;inset:0;z-index:4;pointer-events:none}
+.scene-panel>*,.rabia-intro>:not(.intro-orbit,.intro-center-star){animation:rise 1s cubic-bezier(.2,.7,.2,1) backwards}
+.scene-panel>:nth-child(2),.rabia-intro>:nth-child(5){animation-delay:.15s}.scene-panel>:nth-child(3),.rabia-intro>:nth-child(6){animation-delay:.3s}
+.scene-panel>:nth-child(n+4),.rabia-intro>:nth-child(n+7){animation-delay:.45s}
+@keyframes rise{from{opacity:0;translate:0 16px;filter:blur(6px)}}
+.orbit-a{animation:spin 40s linear infinite}.orbit-a:after{content:'✦';position:absolute;top:-9px;left:50%;color:#e7c98c}
+@keyframes spin{to{rotate:360deg}}
+.petals i{position:fixed;top:-20px;z-index:-1;width:9px;height:13px;border-radius:80% 0 80% 0;background:#e9aebb;opacity:.35;animation:fall 16s linear infinite}
+@keyframes fall{to{translate:60px 110vh;rotate:420deg}}
+.memory-book{animation:rise .9s backwards}.memory-photo-placeholder img{animation:breathe 14s ease-in-out infinite alternate}
+@keyframes breathe{to{scale:1.08}}
+.letter-inside{animation:unfold .9s ease-out;transform-origin:top}@keyframes unfold{from{opacity:0;transform:perspective(700px) rotateX(-55deg)}}
+.cake{display:flex;flex-direction:column;align-items:center;margin-top:34px;border:0;background:none;cursor:pointer;color:#c7b38e;font:italic 19px 'Cormorant Garamond',serif}
+.flame{width:14px;height:24px;border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:radial-gradient(circle at 50% 70%,#fff6dc,#ffc25c 55%,#e9785a);box-shadow:0 0 30px 10px rgba(255,190,90,.35);animation:flicker .5s ease-in-out infinite alternate;transform-origin:bottom;transition:.5s}
+@keyframes flicker{to{scale:.9 1.1;rotate:4deg}}.out .flame{opacity:0;translate:0 -18px;filter:blur(6px)}
+.wick{width:6px;height:34px;background:repeating-linear-gradient(45deg,#f4eee4 0 4px,#d99aa6 4px 8px)}
+.tier{width:92px;height:34px;border-radius:8px 8px 2px 2px;background:linear-gradient(#f7e9d4 35%,#d9a7ae 36% 45%,#ecd9bc 46%)}
+.tier.wide{width:136px;height:40px}.plate{width:172px;height:4px;background:#e7c98c;border-radius:4px;margin-bottom:16px}
+@media(prefers-reduced-motion:reduce){.petals{display:none}}

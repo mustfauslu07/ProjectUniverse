@@ -1,7 +1,7 @@
-﻿import { cookies } from 'next/headers';
+import { cookies } from 'next/headers';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/admin';
-import { accessCookieName, hashAccessToken } from '@/lib/universe/access';
+import { accessCookieName, openingCookieName, hashAccessToken } from '@/lib/universe/access';
 
 export const dynamic = 'force-dynamic';
 
@@ -72,12 +72,14 @@ export async function GET(
 
     const cookieStore = await cookies();
     const accessToken = cookieStore.get(accessCookieName(accessSlug))?.value;
-    if (!accessToken) return notFoundResponse();
+    const openingToken = cookieStore.get(openingCookieName(accessSlug))?.value;
+    if (accessToken) {
 
     const { data: privatePath, error } = await supabase.rpc('get_password_universe_media_path', {
       p_asset_id: assetId,
       p_public_slug: accessSlug,
       p_session_token_hash: hashAccessToken(accessToken),
+      p_opening_token_hash: openingToken ? hashAccessToken(openingToken) : null,
     });
 
     if (error || typeof privatePath !== 'string' || !privatePath) return notFoundResponse();
@@ -95,13 +97,17 @@ export async function GET(
       console.error('Project Universe protected media delivery:', error);
       return unavailableResponse();
     }
+    }
   }
 
   // Visitors can resolve a photo only while it remains attached to an active,
   // published, unlisted universe. The RPC returns no path for expired/private media.
   if (!storagePath) {
+    const cookieStore = await cookies();
+    const openingToken = accessSlug ? cookieStore.get(openingCookieName(accessSlug))?.value : undefined;
     const { data, error } = await supabase.rpc('get_public_universe_media_paths', {
       p_asset_ids: [assetId],
+      p_opening_token_hash: openingToken ? hashAccessToken(openingToken) : null,
     });
 
     if (error) return notFoundResponse();

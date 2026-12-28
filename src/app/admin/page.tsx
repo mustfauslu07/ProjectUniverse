@@ -1,6 +1,8 @@
-﻿import Link from 'next/link';
+import Link from 'next/link';
 import { requireAdminContext } from '@/lib/admin/guard';
 import { AdminOverview } from '@/components/admin/admin-overview';
+
+export const metadata = { title: 'Yönetim merkezi', robots: { index: false, follow: false } };
 
 export const dynamic = 'force-dynamic';
 

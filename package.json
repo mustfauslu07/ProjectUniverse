@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check": "npm run release-check && npm run typecheck && npm run build",
+    "release-check": "node scripts/release-check.mjs",
+    "test:publish-security": "node --env-file=.env.local scripts/test-publish-security.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

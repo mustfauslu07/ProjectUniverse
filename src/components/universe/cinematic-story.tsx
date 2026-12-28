@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import type { UniverseConfig, UniverseMemory } from '@/types/universe';
 
@@ -26,8 +26,20 @@ export function CinematicStoryExperience({ universe }: ExperienceProps) {
     '--experience-bg': '#08090d',
     '--experience-text': universe.theme.secondary,
   } as ExperienceStyle;
-const begin = async () => {
+
+  useEffect(() => {
+    if (!selectedMemory) return;
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape') setSelectedMemory(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selectedMemory]);
+
+  const begin = async () => {
+    if (started) return;
     setStarted(true);
+    window.dispatchEvent(new Event('universe:start'));
     if (universe.musicEnabled && universe.musicUrl && audioRef.current) {
       try { await audioRef.current.play(); setSoundOn(true); } catch { setSoundOn(false); }
     }
@@ -44,13 +56,13 @@ const begin = async () => {
   const isTr = universe.locale === 'tr';
 
   return (
-    <main className="cinematic-story" style={style} lang={universe.locale}>
+    <main id="cinematic-top" className="cinematic-story" style={style} lang={universe.locale}>
       <div className="cinematic-grain" aria-hidden="true" />
       <header className="cinematic-header">
         <a href="/" className="experience-wordmark">PROJECT <span>UNIVERSE</span></a>
         <div className="cinematic-header-actions">
           <span>{isTr ? 'BİR HİKÂYE DENEYİMİ' : 'A STORY EXPERIENCE'}</span>
-          {universe.musicUrl ? <button type="button" onClick={toggleSound}>{soundOn ? (isTr ? 'Sesi kapat' : 'Sound off') : (isTr ? 'Sesi aç' : 'Sound on')}</button> : null}
+          {universe.musicUrl ? <button type="button" onClick={toggleSound} disabled={!started}>{soundOn ? (isTr ? 'Sesi kapat' : 'Sound off') : (isTr ? 'Sesi aç' : 'Sound on')}</button> : null}
         </div>
       </header>
 
@@ -72,11 +84,21 @@ const begin = async () => {
           <p>{isTr ? 'Her anı, birlikte yazdığınız hikâyenin bir parçası.' : 'Every memory is another page in the story you share.'}</p>
         </section>
 
+        {memories.length > 1 ? (
+          <nav className="cinematic-chapter-index" aria-label={isTr ? 'Hikâye bölümleri' : 'Story chapters'}>
+            {memories.map((memory, index) => (
+              <a href={`#cinematic-chapter-${index + 1}`} key={memory.id}>
+                <span>{String(index + 1).padStart(2, '0')}</span>{memory.date || memory.title}
+              </a>
+            ))}
+          </nav>
+        ) : null}
+
         <div className="cinematic-chapters">
           <div className="cinematic-chapter-line" aria-hidden="true" />
           {memories.map((memory, index) => {
             return (
-              <article className={`cinematic-chapter ${index % 2 ? 'is-reversed' : ''}`} key={memory.id}>
+              <article id={`cinematic-chapter-${index + 1}`} className={`cinematic-chapter ${index % 2 ? 'is-reversed' : ''}`} key={memory.id}>
                 <div className="cinematic-chapter-marker"><span>{String(index + 1).padStart(2, '0')}</span></div>
                 <button type="button" className="cinematic-chapter-photo" onClick={() => setSelectedMemory(memory)} aria-label={`${memory.title} — ${isTr ? 'Anıyı aç' : 'Open memory'}`}>
                   {memory.photo ? <img src={memory.photo} alt={memory.photoAlt || memory.title} loading="lazy" /> : <div className="cinematic-photo-placeholder">✦</div>}
@@ -97,6 +119,7 @@ const begin = async () => {
           <span className="experience-kicker">{isTr ? 'HİKÂYEMİZ DEVAM EDİYOR' : 'OUR STORY CONTINUES'}</span>
           <h2>{isTr ? 'En güzel bölüm, henüz yazılmadı.' : 'The best chapter is yet to come.'}</h2>
           <p>{universe.title}</p>
+          <a className="cinematic-back-to-top" href="#cinematic-top">{isTr ? 'Hikâyenin başına dön' : 'Back to the beginning'} ↑</a>
         </footer>
       </div>
 

@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import * as THREE from 'three';
 import type { UniverseConfig, UniverseMemory } from '@/types/universe';
+// PU_COSMIC_CELESTIAL_MYSTIQUE_V8: visual-only refinements for the helix stars.
+import { CosmicSkyPanel, CosmicTimeCapsulePanel } from '@/components/universe/cosmic-specials';
 
 interface UniverseExperienceProps {
   universe: UniverseConfig;
@@ -14,17 +16,6 @@ type UniverseStyle = CSSProperties & {
   '--universe-accent': string;
   '--universe-text': string;
 };
-
-interface CometRig {
-  curve: THREE.CatmullRomCurve3;
-  head: THREE.Group;
-  halo: THREE.Sprite;
-  core: THREE.Mesh;
-  tailGeometry: THREE.BufferGeometry;
-  tail: THREE.Line;
-  dustGeometry: THREE.BufferGeometry;
-  dust: THREE.Points;
-}
 
 function makeGlowTexture(): THREE.CanvasTexture {
   const size = 128;
@@ -46,87 +37,7 @@ function makeGlowTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-function createComet(
-  pathGroup: THREE.Group,
-  glowTexture: THREE.Texture,
-  start: [number, number, number],
-  control1: [number, number, number],
-  control2: [number, number, number],
-  end: [number, number, number],
-  colorHex: string,
-): CometRig {
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(...start),
-    new THREE.Vector3(...control1),
-    new THREE.Vector3(...control2),
-    new THREE.Vector3(...end),
-  ]);
-
-
-  const tailSegments = 46;
-  const tailPositions = new Float32Array((tailSegments + 1) * 3);
-  const tailGeometry = new THREE.BufferGeometry();
-  tailGeometry.setAttribute('position', new THREE.BufferAttribute(tailPositions, 3));
-  tailGeometry.setDrawRange(0, 0);
-  const tail = new THREE.Line(
-    tailGeometry,
-    new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.88, depthWrite: false }),
-  );
-  pathGroup.add(tail);
-
-  // A soft volumetric wake: a cloud of tiny luminous particles, not a rigid rail.
-  const dustCount = 54;
-  const dustPositions = new Float32Array(dustCount * 3);
-  const dustGeometry = new THREE.BufferGeometry();
-  dustGeometry.setAttribute('position', new THREE.BufferAttribute(dustPositions, 3));
-  dustGeometry.setDrawRange(0, 0);
-  const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({
-    map: glowTexture,
-    color: colorHex,
-    size: 0.105,
-    transparent: true,
-    opacity: 0.3,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-    sizeAttenuation: true,
-  }));
-  pathGroup.add(dust);
-
-  const head = new THREE.Group();
-  const core = new THREE.Mesh(
-    new THREE.SphereGeometry(0.032, 24, 24),
-    new THREE.MeshBasicMaterial({ color: colorHex }),
-  );
-  head.add(core);
-
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTexture,
-    color: colorHex,
-    transparent: true,
-    opacity: 0.58,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  }));
-  halo.scale.set(0.68, 0.68, 1);
-  head.add(halo);
-  const flare = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: glowTexture,
-    color: 0xffffff,
-    transparent: true,
-    opacity: 0.16,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  }));
-  flare.scale.set(0.22, 0.22, 1);
-  head.add(flare);
-  head.position.copy(curve.getPointAt(0));
-  pathGroup.add(head);
-
-  return { curve, head, halo, core, tailGeometry, tail, dustGeometry, dust };
-}
-
-/* PU_IMMERSIVE_COMET_TUNING_V3: two soft, short wakes; no full-screen rail. */
-/* PU_COSMIC_DEEP_SPACE_V4: two actors, volumetric wakes, layered convergence bloom. */
+/* PU_COSMIC_HELIX_ONLY_V10: the DNA helix is the only moving star pair. */
 export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -138,6 +49,19 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
   const [soundOn, setSoundOn] = useState(false);
   const [converged, setConverged] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
+  const mergeHoldRef = useRef(false);
+  const [isHoldingMerge, setIsHoldingMerge] = useState(false);
+  const [mergeComplete, setMergeComplete] = useState(false);
+
+  useEffect(() => {
+    const onMergeComplete = () => {
+      mergeHoldRef.current = false;
+      setIsHoldingMerge(false);
+      setMergeComplete(true);
+    };
+    window.addEventListener('universe:merge-complete', onMergeComplete);
+    return () => window.removeEventListener('universe:merge-complete', onMergeComplete);
+  }, []);
   const sortedMemories = useMemo(
     () => [...universe.memories].sort((a, b) => a.sortOrder - b.sortOrder),
     [universe.memories],
@@ -166,13 +90,15 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
 
     const camera = new THREE.PerspectiveCamera(43, window.innerWidth / window.innerHeight, 0.1, 120);
     camera.position.set(0, 0, 12.5);
+    const compactScreen = window.matchMedia('(max-width: 680px)').matches;
+    const pixelRatioLimit = compactScreen ? 1.08 : 1.38;
     const renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !compactScreen,
       alpha: false,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioLimit));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -180,11 +106,10 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
 
     const sceneGroup = new THREE.Group();
     scene.add(sceneGroup);
-    const labelTextures: THREE.Texture[] = [];
     const glowTexture = makeGlowTexture();
 
-    // Small background points are atmosphere; only the two comet heads move.
-    const starCount = 1550;
+    // Small background points are a static star field; only the helix pair moves.
+    const starCount = compactScreen ? 820 : 1450;
     const starPositions = new Float32Array(starCount * 3);
     for (let index = 0; index < starCount; index += 1) {
       const radius = 10 + Math.random() * 26;
@@ -206,7 +131,7 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
     scene.add(stars);
 
     // A farther, quieter star layer gives the camera real depth during exploration.
-    const depthStarCount = 520;
+    const depthStarCount = compactScreen ? 260 : 500;
     const depthStarPositions = new Float32Array(depthStarCount * 3);
     for (let index = 0; index < depthStarCount; index += 1) {
       const radius = 7 + Math.random() * 25;
@@ -258,38 +183,9 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
 
     const firstColor = universe.theme.accent;
     const secondColor = universe.theme.secondary;
-    const firstStart: [number, number, number] = [-3.2, -4.8, 0.35];
-    const secondStart: [number, number, number] = [3.2, -4.8, -0.35];
-    const comets = [
-      createComet(sceneGroup, glowTexture, firstStart, [-3.05, -2.1, 0.12], [-1.45, 0.05, 0.18], [-0.13, 1.62, 0], firstColor),
-      createComet(sceneGroup, glowTexture, secondStart, [3.05, -2.1, -0.12], [1.45, 0.05, -0.18], [0.13, 1.62, 0], secondColor),
-    ];
 
-    const addPathLabel = (text: string, color: string, position: [number, number, number]) => {
-      if (!text) return;
-      const labelCanvas = document.createElement('canvas');
-      labelCanvas.width = 512;
-      labelCanvas.height = 100;
-      const context = labelCanvas.getContext('2d');
-      if (!context) return;
-      context.clearRect(0, 0, 512, 100);
-      context.textAlign = 'center';
-      context.textBaseline = 'middle';
-      context.fillStyle = color;
-      context.font = '500 23px Arial, sans-serif';
-      context.letterSpacing = '7px';
-      context.fillText(text.toUpperCase(), 256, 50);
-      const texture = new THREE.CanvasTexture(labelCanvas);
-      texture.colorSpace = THREE.SRGBColorSpace;
-      labelTextures.push(texture);
-      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, opacity: 0.72, depthWrite: false }));
-      label.position.set(position[0], position[1] - 0.34, position[2]);
-      label.scale.set(1.25, 0.25, 1);
-      sceneGroup.add(label);
-    };
-    addPathLabel(universe.personOneLabel, firstColor, firstStart);
-    addPathLabel(universe.personTwoLabel, secondColor, secondStart);
-
+    // The side-entering comet actors and their floating name labels were removed.
+    // The two pearl-like helix stars below are now the only moving star actors.
     const meetingRing = new THREE.Mesh(
       new THREE.RingGeometry(0.21, 0.224, 80),
       new THREE.MeshBasicMaterial({ color: firstColor, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }),
@@ -316,30 +212,70 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
     meetingHalo.scale.set(1.55, 1.55, 1);
     sceneGroup.add(meetingHalo);
 
-    // PU_COSMIC_DNA_HELIX_V7: soft pearl-like star heads and a denser, airy double wake.
+    // PU_COSMIC_CELESTIAL_MYSTIQUE_V8: moonstone pearls, diffused rose-lilac halos and delicate starlight.
     const figureEightRigs = [firstColor, secondColor].map((colorHex) => {
       const starGroup = new THREE.Group();
-      const starCore = new THREE.Mesh(
-        new THREE.SphereGeometry(0.026, 24, 24),
-        new THREE.MeshBasicMaterial({ color: colorHex }),
-      );
-      starGroup.add(starCore);
-      const starGlint = new THREE.Mesh(
-        new THREE.SphereGeometry(0.009, 12, 12),
-        new THREE.MeshBasicMaterial({ color: 0xfff7e8, transparent: true, opacity: 0.86 }),
-      );
-      starGroup.add(starGlint);
+      const pearlTone = new THREE.Color(colorHex).lerp(new THREE.Color(0xffe9e5), 0.28);
 
+      // Wide aura: a soft cloud rather than a solid glowing ball.
       const starGlow = new THREE.Sprite(new THREE.SpriteMaterial({
         map: glowTexture,
-        color: colorHex,
+        color: pearlTone,
         transparent: true,
-        opacity: 0.46,
+        opacity: 0.34,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }));
-      starGlow.scale.set(0.27, 0.27, 1);
+      starGlow.scale.set(0.42, 0.42, 1);
       starGroup.add(starGlow);
+
+      // Small white-hot heart with a gentle, coloured edge.
+      const starCore = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: 0xfff8ef,
+        transparent: true,
+        opacity: 0.92,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }));
+      starCore.scale.set(0.085, 0.085, 1);
+      starGroup.add(starCore);
+
+      // Four very fine rays create a natural lens glint, not a cartoon star shape.
+      const glintGeometry = new THREE.BufferGeometry();
+      glintGeometry.setAttribute('position', new THREE.Float32BufferAttribute([
+        -0.105, 0, 0, 0.105, 0, 0,
+        0, -0.135, 0, 0, 0.135, 0,
+        -0.035, -0.035, 0, 0.035, 0.035, 0,
+        -0.035, 0.035, 0, 0.035, -0.035, 0,
+      ], 3));
+      const glint = new THREE.LineSegments(glintGeometry, new THREE.LineBasicMaterial({
+        color: 0xfff4e8,
+        transparent: true,
+        opacity: 0.24,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }));
+      starGroup.add(glint);
+
+      // A few tiny moon-dust flecks orbit inside the halo and move with the pearl.
+      const dustGeometry = new THREE.BufferGeometry();
+      dustGeometry.setAttribute('position', new THREE.Float32BufferAttribute([
+        -0.105, 0.055, 0.012, 0.09, 0.072, -0.018,
+        0.115, -0.045, 0.01, -0.065, -0.095, -0.012,
+        0.012, 0.125, 0.018, -0.13, -0.012, 0.006,
+      ], 3));
+      const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({
+        map: glowTexture,
+        color: pearlTone,
+        size: 0.022,
+        transparent: true,
+        opacity: 0.32,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        sizeAttenuation: true,
+      }));
+      starGroup.add(dust);
       sceneGroup.add(starGroup);
 
       const trailCount = 72;
@@ -349,10 +285,10 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
       trailGeometry.setDrawRange(0, 0);
       const trail = new THREE.Points(trailGeometry, new THREE.PointsMaterial({
         map: glowTexture,
-        color: colorHex,
-        size: 0.072,
+        color: pearlTone,
+        size: 0.054,
         transparent: true,
-        opacity: 0.17,
+        opacity: 0.125,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         sizeAttenuation: true,
@@ -421,8 +357,13 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
       return spark;
     });
 
-    const clock = new THREE.Clock();
-    let journeyStart: number | null = null;
+    const clock = new THREE.Clock(false);
+    const journeyStartedRef = { current: false };
+    let journeyElapsed = 0;
+    // PU_COSMIC_HOLD_TO_MERGE_V1: charge the DNA convergence from the user's press-and-hold gesture.
+    let mergeHoldDuration = 0;
+    let mergeLocked = false;
+    let mergeFlashAt = -100;
     let cameraTargetX = 0;
     let cameraTargetY = 0;
     let cameraX = 0;
@@ -433,54 +374,16 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
     let lastX = 0;
     let lastY = 0;
 
-    const updateComet = (comet: CometRig, progress: number, time: number, phase: number) => {
-      const clamped = THREE.MathUtils.clamp(progress, 0, 1);
-      const point = comet.curve.getPointAt(clamped);
-      comet.head.position.copy(point);
-      const tangent = comet.curve.getTangentAt(clamped);
-      comet.head.rotation.z = Math.atan2(tangent.y, tangent.x) - Math.PI / 2;
-      const pulse = 1 + Math.sin(time * 1.35 + phase) * 0.035;
-      comet.halo.scale.set(0.68 * pulse, 0.68 * pulse, 1);
-      comet.core.scale.setScalar(pulse);
-
-      const tailStart = Math.max(0, clamped - 0.105);
-      const positions = comet.tailGeometry.attributes.position as THREE.BufferAttribute;
-      for (let index = 0; index <= 46; index += 1) {
-        const positionAt = tailStart + (clamped - tailStart) * (index / 46);
-        const tailPoint = comet.curve.getPointAt(positionAt);
-        positions.setXYZ(index, tailPoint.x, tailPoint.y, tailPoint.z);
-      }
-      positions.needsUpdate = true;
-      comet.tailGeometry.setDrawRange(0, clamped > 0.008 ? 47 : 0);
-      (comet.tail.material as THREE.LineBasicMaterial).opacity = 0.22 * Math.min(1, clamped * 7);
-
-      // Dust is spread gently around the curve; older particles drift wider and dimmer.
-      const dustPositions = comet.dustGeometry.attributes.position as THREE.BufferAttribute;
-      for (let index = 0; index < 54; index += 1) {
-        const age = index / 53;
-        const dustProgress = Math.max(0, clamped - age * 0.11);
-        const dustPoint = comet.curve.getPointAt(dustProgress);
-        const dustTangent = comet.curve.getTangentAt(dustProgress);
-        const spread = 0.012 + age * 0.075;
-        const drift = Math.sin(time * 0.72 + index * 1.91 + phase) * spread;
-        const depthDrift = Math.cos(time * 0.58 + index * 2.37 + phase) * (0.012 + age * 0.038);
-        dustPositions.setXYZ(
-          index,
-          dustPoint.x - dustTangent.y * drift,
-          dustPoint.y + dustTangent.x * drift,
-          dustPoint.z + depthDrift,
-        );
-      }
-      dustPositions.needsUpdate = true;
-      comet.dustGeometry.setDrawRange(0, clamped > 0.008 ? Math.max(2, Math.floor(Math.min(1, clamped * 7) * 54)) : 0);
-      (comet.dust.material as THREE.PointsMaterial).opacity = 0.27 * Math.min(1, clamped * 6);
-    };
-
     let frameId = 0;
     const animate = () => {
+      if (!journeyStartedRef.current || document.hidden) {
+        frameId = 0;
+        return;
+      }
       frameId = window.requestAnimationFrame(animate);
       const delta = Math.min(clock.getDelta(), 0.05);
-      const time = clock.elapsedTime;
+      journeyElapsed += delta;
+      const time = journeyElapsed;
       stars.rotation.y = Math.sin(time * 0.018) * 0.025;
       stars.rotation.x = Math.cos(time * 0.013) * 0.012;
       depthStars.rotation.y = -time * 0.008;
@@ -493,9 +396,21 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
       const helixAngle = time * 0.78;
       const riseProgress = (time * 0.034) % 1;
       const mergeProgress = 0.9;
-      const riseY = -2.8 + Math.min(riseProgress / mergeProgress, 1) * 4.42;
+      const naturalRiseY = -2.8 + Math.min(riseProgress / mergeProgress, 1) * 4.42;
+      if (!mergeLocked) {
+        mergeHoldDuration = mergeHoldRef.current
+          ? Math.min(2.5, mergeHoldDuration + delta)
+          : Math.max(0, mergeHoldDuration - delta * 1.2);
+        if (mergeHoldDuration >= 2.48) {
+          mergeLocked = true;
+          mergeFlashAt = time;
+          window.dispatchEvent(new Event('universe:merge-complete'));
+        }
+      }
+      const holdMergeEase = mergeLocked ? 1 : THREE.MathUtils.smoothstep(mergeHoldDuration, 0.04, 2.48);
+      const riseY = THREE.MathUtils.lerp(naturalRiseY, 1.62, holdMergeEase);
       const entryEase = THREE.MathUtils.smoothstep(riseProgress, 0.018, 0.11);
-      const mergeEase = THREE.MathUtils.smoothstep(riseProgress, 0.78, mergeProgress);
+      const mergeEase = Math.max(THREE.MathUtils.smoothstep(riseProgress, 0.84, 0.98) * 0.14, holdMergeEase);
       const edgeFade = Math.min(
         THREE.MathUtils.smoothstep(riseProgress, 0, 0.055),
         1 - THREE.MathUtils.smoothstep(riseProgress, 0.965, 1),
@@ -521,7 +436,7 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
         rig.group.scale.setScalar(pulse);
         rig.halo.scale.set(0.255 * pulse, 0.255 * pulse, 1);
         (rig.halo.material as THREE.SpriteMaterial).opacity = 0.48 * edgeFade * (0.78 + Math.sin(time * 1.25 + rigIndex) * 0.12);
-        (rig.trail.material as THREE.PointsMaterial).opacity = 0.19 * edgeFade;
+        (rig.trail.material as THREE.PointsMaterial).opacity = 0.145 * edgeFade;
 
         const trailPositions = rig.trailGeometry.attributes.position as THREE.BufferAttribute;
         for (let pointIndex = 0; pointIndex < helixTrailCount; pointIndex += 1) {
@@ -530,10 +445,10 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
           const pastProgress = Math.max(0, riseProgress - trailAge * trailProgressSpan);
           const pastEntry = THREE.MathUtils.smoothstep(pastProgress, 0.018, 0.11);
           const pastMerge = THREE.MathUtils.smoothstep(pastProgress, 0.78, mergeProgress);
-          const pastRadius = helixRadius * pastEntry * (1 - pastMerge);
-          const pastDepth = helixDepth * pastEntry * (1 - pastMerge);
-          const pastCenterZ = helixCenterZBase * (1 - pastMerge);
-          const pastY = -2.8 + Math.min(pastProgress / mergeProgress, 1) * 4.42;
+          const pastRadius = helixRadius * pastEntry * (1 - pastMerge) * (1 - holdMergeEase);
+          const pastDepth = helixDepth * pastEntry * (1 - pastMerge) * (1 - holdMergeEase);
+          const pastCenterZ = helixCenterZBase * (1 - pastMerge) * (1 - holdMergeEase);
+          const pastY = THREE.MathUtils.lerp(-2.8 + Math.min(pastProgress / mergeProgress, 1) * 4.42, 1.62, holdMergeEase);
           trailPositions.setXYZ(
             pointIndex,
             Math.cos(trailTheta) * pastRadius,
@@ -555,10 +470,10 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
         const pastProgress = Math.max(0, riseProgress - age * trailProgressSpan);
         const pastEntry = THREE.MathUtils.smoothstep(pastProgress, 0.018, 0.11);
         const pastMerge = THREE.MathUtils.smoothstep(pastProgress, 0.78, mergeProgress);
-        const pastRadius = helixRadius * pastEntry * (1 - pastMerge);
-        const pastDepth = helixDepth * pastEntry * (1 - pastMerge);
-        const pastCenterZ = helixCenterZBase * (1 - pastMerge);
-        const rungY = -2.8 + Math.min(pastProgress / mergeProgress, 1) * 4.42;
+        const pastRadius = helixRadius * pastEntry * (1 - pastMerge) * (1 - holdMergeEase);
+        const pastDepth = helixDepth * pastEntry * (1 - pastMerge) * (1 - holdMergeEase);
+        const pastCenterZ = helixCenterZBase * (1 - pastMerge) * (1 - holdMergeEase);
+        const rungY = THREE.MathUtils.lerp(-2.8 + Math.min(pastProgress / mergeProgress, 1) * 4.42, 1.62, holdMergeEase);
         const ax = Math.cos(rungAngle) * pastRadius;
         const az = pastCenterZ + Math.sin(rungAngle) * pastDepth;
         const bx = Math.cos(rungAngle + Math.PI) * pastRadius;
@@ -567,11 +482,11 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
         rungPositions.setXYZ(rungIndex * 2 + 1, bx, rungY, bz);
       }
       rungPositions.needsUpdate = true;
-      helixRungMaterial.opacity = 0.065 * edgeFade;
+      helixRungMaterial.opacity = 0.032 * edgeFade;
       helixRungs.visible = edgeFade > 0.035;
 
       // At mergeProgress both star heads are exactly at (0, 1.62, 0): bloom + expanding rings + sparks.
-      const mergeFlashPulse = Math.exp(-Math.pow((riseProgress - mergeProgress) / 0.012, 2));
+      const mergeFlashPulse = mergeLocked ? Math.exp(-Math.max(0, time - mergeFlashAt) / 0.18) : 0;
       const mergeFlashScale = 0.16 + mergeFlashPulse * 2.75;
       helixMergeFlash.scale.set(mergeFlashScale, mergeFlashScale, 1);
       (helixMergeFlash.material as THREE.SpriteMaterial).opacity = 0.94 * mergeFlashPulse;
@@ -602,13 +517,6 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
       (meetingRing.material as THREE.MeshBasicMaterial).opacity = 0.13 + Math.sin(time * 0.82) * 0.035;
       (meetingHalo.material as THREE.SpriteMaterial).opacity = 0.085 + (Math.sin(time * 0.72) + 1) * 0.025;
 
-      let progress = 0;
-      if (journeyStart !== null) {
-        const elapsed = time - journeyStart;
-        const raw = Math.min(1, elapsed / Math.max(3, universe.cometDuration));
-        progress = raw * raw * (3 - 2 * raw);
-      }
-      comets.forEach((comet, index) => updateComet(comet, progress, time, index * 1.25));
 
       cameraX = THREE.MathUtils.damp(cameraX, cameraTargetX, 0.55, delta);
       cameraY = THREE.MathUtils.damp(cameraY, cameraTargetY, 0.55, delta);
@@ -647,12 +555,16 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.fov = window.innerWidth < 680 ? 49 : 43;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pixelRatioLimit));
       renderer.setSize(window.innerWidth, window.innerHeight);
     };
 
-    const journeyStartedRef = { current: false };
-    const onStart = () => { journeyStart = clock.elapsedTime; journeyStartedRef.current = true; };
+    const onStart = () => {
+      if (journeyStartedRef.current) return;
+      journeyStartedRef.current = true;
+      clock.start();
+      if (!document.hidden && !frameId) animate();
+    };
     window.addEventListener('universe:start', onStart);
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('pointermove', onPointerMove);
@@ -660,8 +572,17 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
     canvas.addEventListener('pointercancel', onPointerUp);
     canvas.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('resize', onResize);
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (frameId) window.cancelAnimationFrame(frameId);
+        frameId = 0;
+      } else if (journeyStartedRef.current && !frameId) {
+        animate();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
     onResize();
-    animate();
+    renderer.render(scene, camera);
 
     return () => {
       window.removeEventListener('universe:start', onStart);
@@ -671,6 +592,7 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
       canvas.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('wheel', onWheel);
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.cancelAnimationFrame(frameId);
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh || object instanceof THREE.Points || object instanceof THREE.Line) {
@@ -680,7 +602,6 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
         }
         if (object instanceof THREE.Sprite) object.material.dispose();
       });
-      labelTextures.forEach((texture) => texture.dispose());
       glowTexture.dispose();
       nebulaTexture.dispose();
       renderer.dispose();
@@ -776,14 +697,14 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
 
   return (
     <main lang={universe.locale} className="universe-screen" style={{ '--universe-bg': universe.theme.background, '--universe-accent': universe.theme.accent, '--universe-text': universe.theme.secondary } as UniverseStyle}>
-      <canvas ref={canvasRef} className="universe-canvas" aria-label="Interactive two-comet universe" />
+      <canvas ref={canvasRef} className="universe-canvas" aria-label="Interactive twin-helix universe" />
       <div className="universe-vignette" />
       <div className="universe-grain" />
       <div className="universe-ui">
         <header className="universe-topbar">
           <div className="universe-brand"><span>PROJECT UNIVERSE</span><strong>{universe.title}</strong></div>
           {universe.musicEnabled ? (
-            <button className="universe-sound" type="button" onClick={toggleSound}>{soundOn ? universe.soundOffLabel : universe.soundOnLabel}</button>
+            <button className="universe-sound" type="button" onClick={toggleSound} disabled={!started}>{soundOn ? universe.soundOffLabel : universe.soundOnLabel}</button>
           ) : null}
         </header>
         <aside className="universe-axis"><span>{universe.locale === 'tr' ? 'Bizim zamanımız' : 'Our time'}</span><i /><span>{universe.locale === 'tr' ? 'Ve ötesi' : 'And beyond'}</span></aside>
@@ -808,6 +729,35 @@ export function CosmicTimelineExperience({ universe }: UniverseExperienceProps) 
           })}
         </section>
         <div className="universe-hint">{universe.scrollHint}<span>⌄</span></div>
+        {started && !mergeComplete ? (
+          <div className={`universe-merge-control ${isHoldingMerge ? 'is-holding' : ''}`}>
+            <button type="button" className="universe-merge-hold-button" aria-pressed={isHoldingMerge}
+              onPointerDown={(event) => { event.preventDefault(); mergeHoldRef.current = true; setIsHoldingMerge(true); try { event.currentTarget.setPointerCapture(event.pointerId); } catch { /* optional capture */ } }}
+              onPointerUp={() => { mergeHoldRef.current = false; setIsHoldingMerge(false); }}
+              onPointerCancel={() => { mergeHoldRef.current = false; setIsHoldingMerge(false); }}
+              onLostPointerCapture={() => { mergeHoldRef.current = false; setIsHoldingMerge(false); }}
+              onKeyDown={(event) => { if (event.code === 'Space' || event.code === 'Enter') { event.preventDefault(); mergeHoldRef.current = true; setIsHoldingMerge(true); } }}
+              onKeyUp={() => { mergeHoldRef.current = false; setIsHoldingMerge(false); }}
+              onBlur={() => { mergeHoldRef.current = false; setIsHoldingMerge(false); }}
+              onContextMenu={(event) => event.preventDefault()}>
+              <span className="universe-merge-hold-fill" />
+              <span className="universe-merge-hold-label">{isHoldingMerge ? (universe.locale === 'tr' ? 'Birleşme başlıyor…' : 'Drawing together…') : (universe.locale === 'tr' ? 'İki yıldızı birleştirmek için basılı tut' : 'Press and hold to bring the stars together')}</span>
+              <span className="universe-merge-hold-symbol">✦</span>
+            </button>
+            <small>{universe.locale === 'tr' ? 'Bırakmadan birkaç saniye bekle.' : 'Keep holding for a few seconds.'}</small>
+          </div>
+        ) : null}
+        {mergeComplete ? (
+          <section className="universe-special-reveals" aria-live="polite">
+            <div className="universe-special-reveal-heading"><span>✦ {universe.locale === 'tr' ? 'İKİ YOL, TEK IŞIK' : 'TWO PATHS, ONE LIGHT'}</span>
+              <p>{universe.cosmicMergeMessage?.trim() || (universe.locale === 'tr' ? 'Bazen bütün yollar, olması gereken yerde birleşir.' : 'Sometimes every path finds its way to where it belongs.')}</p>
+            </div>
+            {universe.skyEventAt && universe.skyLocation?.trim() && universe.skyLatitude != null && universe.skyLongitude != null ? (
+              <CosmicSkyPanel eventAt={universe.skyEventAt} location={universe.skyLocation} latitude={universe.skyLatitude} longitude={universe.skyLongitude} locale={universe.locale} />
+            ) : <div className="universe-special-empty">{universe.locale === 'tr' ? 'Tanıştığınız gecenin gökyüzünü görmek için Studio’da tarih, şehir ve koordinatları ekleyin.' : 'Add the date, city and coordinates in Studio to reveal the sky from that night.'}</div>}
+            {universe.capsuleTitle || universe.capsuleMessage || universe.capsuleUnlockAt ? <CosmicTimeCapsulePanel unlockAt={universe.capsuleUnlockAt} title={universe.capsuleTitle} message={universe.capsuleMessage} locale={universe.locale} /> : null}
+          </section>
+        ) : null}
       </div>
 
       {!started ? (

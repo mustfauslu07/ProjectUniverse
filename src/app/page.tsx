@@ -5,7 +5,7 @@ const demos = [
     number: '01',
     title: 'Cosmic Timeline',
     subtitle: 'İki yolun aynı evrende buluşması.',
-    description: 'Derinlikli 3D uzay, hareket eden kuyruklu yıldızlar ve anılarınızın ışıklı durakları.',
+    description: 'Birbirine dolanan iki inci yıldız, tek bir birleşme anı ve size özel gökyüzü.',
     href: '/u/demo-turkce',
     kind: 'cosmic',
     label: 'KEŞFEDİLEBİLİR EVREN',
@@ -25,7 +25,7 @@ const demos = [
     number: '03',
     title: 'Memory Journal',
     subtitle: 'Dokunabileceğin bir anı defteri.',
-    description: 'Polaroid kareler, kâğıt dokuları ve sayfa sayfa keşfedilen ortak anılar.',
+    description: 'Gerçek bir kitap gibi açılan sayfalar, fotoğraflar ve sinematik anı geçişleri.',
     href: '/u/demo-journal',
     kind: 'journal',
     label: 'NOSTALJİK DEFTER',
@@ -35,7 +35,7 @@ const demos = [
 
 export default function HomePage() {
   return (
-    <main className="home-v2">
+    <main className="home-v2" id="home-top">
       <div className="home-v2-stars" aria-hidden="true" />
       <header className="home-nav-v2">
         <Link href="/" className="home-brand">PROJECT <span>UNIVERSE</span></Link>
@@ -43,9 +43,25 @@ export default function HomePage() {
           <a href="#experiences">Deneyimler</a>
           <Link href="/birthday">Doğum günü</Link>
           <a href="#how-it-works">Nasıl çalışır?</a>
-          <Link href="/auth">Hesabım</Link>
         </nav>
+        <div className="home-auth-actions" aria-label="Hesap işlemleri">
+          <Link href="/auth?mode=login" className="home-auth-login">Giriş Yap</Link>
+          <Link href="/auth?mode=register" className="home-auth-register">Kayıt Ol</Link>
+        </div>
         <Link href="/studio" className="home-nav-cta">Kendi hediyeni tasarla <span>↗</span></Link>
+        <details className="home-mobile-menu">
+          <summary aria-label="Menüyü aç veya kapat"><i /><i /><i /></summary>
+          <div className="home-mobile-menu-panel">
+            <a href="#experiences">Deneyimler</a>
+            <Link href="/birthday">Doğum günü</Link>
+            <a href="#how-it-works">Nasıl çalışır?</a>
+            <div className="home-mobile-auth-actions" aria-label="Giriş ve kayıt">
+              <Link href="/auth?mode=login" className="home-mobile-auth-login">Giriş Yap</Link>
+              <Link href="/auth?mode=register" className="home-mobile-auth-register">Kayıt Ol</Link>
+            </div>
+            <Link href="/studio" className="home-mobile-menu-cta">Kendi hediyeni tasarla ↗</Link>
+          </div>
+        </details>
       </header>
 
       <section className="home-hero-v2">
@@ -78,6 +94,14 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="home-proofline" aria-label="Project Universe özellikleri">
+        <article><span>01</span><div><strong>Size özel içerik</strong><small>Fotoğraf, tarih, mektup ve müzik.</small></div></article>
+        <i aria-hidden="true" />
+        <article><span>02</span><div><strong>Dört farklı anlatım</strong><small>Kozmik, sinematik, defter ve kutlama.</small></div></article>
+        <i aria-hidden="true" />
+        <article><span>03</span><div><strong>Önizle ve paylaş</strong><small>Hediyeni tamamla, bağlantını gönder.</small></div></article>
+      </section>
+
       <section className="home-statement">
         <span>SADECE BİR LİNK DEĞİL.</span>
         <p>Birlikte yaşadıklarınızın <em>özenle hazırlanmış</em> küçük bir dünyası.</p>
@@ -86,8 +110,8 @@ export default function HomePage() {
 
       <section className="home-experiences-v2" id="experiences">
         <div className="home-section-heading">
-          <div><span className="home-kicker"><i /> ÜÇ FARKLI ANLATIM</span><h2>Hikâyen hangi<br /><em>formda yaşasın?</em></h2></div>
-          <p>Her tasarım aynı fotoğrafları farklı bir şekilde anlatır. Sana en yakın hissi seç; detayları kendi hikâyenle doldur.</p>
+          <div><span className="home-kicker"><i /> SANA ÖZEL DÖRT DENEYİM</span><h2>Hikâyen hangi<br /><em>formda yaşasın?</em></h2></div>
+          <p>Kozmik bir yolculuk, sinematik bir hikâye, sayfa sayfa açılan bir defter veya kişiye özel bir doğum günü. Her deneyim kendi atmosferine sahip.</p>
         </div>
 
         <div className="home-experience-list">
@@ -117,7 +141,7 @@ export default function HomePage() {
                 <span className="home-art-link">ÖRNEĞİ GÖR ↗</span>
               </Link>
               <div className="home-experience-info">
-                <span className="home-experience-number">{demo.number} / 03</span>
+                <span className="home-experience-number">{demo.number} / 03 · DENEYİM</span>
                 <h3>{demo.title}</h3>
                 <strong>{demo.subtitle}</strong>
                 <p>{demo.description}</p>
@@ -136,7 +160,7 @@ export default function HomePage() {
         </div>
         <div className="home-birthday-copy">
           <span className="home-kicker"><i /> ÖZEL GÜNÜNÜ UNUTULMAZ KIL</span>
-          <h2>Bir doğum günü.<br /><em>Bir ömür hatırlanacak</em><br />bir sürpriz.</h2>
+          <h2>Bir doğum günü.<br /><em>Yalnızca ona ait</em><br />bir kutlama.</h2>
           <p>İçten bir mektup, birlikte çekilmiş fotoğraflar, küçük sürprizler ve yalnızca ona ait bir sayfa. Doğum gününü tek bir bağlantının içine sığan özel bir deneyime dönüştür.</p>
           <Link href="/birthday" className="home-primary-cta">Doğum günü örneğini gör <span>↗</span></Link>
         </div>
@@ -163,7 +187,7 @@ export default function HomePage() {
       <footer className="home-footer-v2">
         <Link href="/" className="home-brand">PROJECT <span>UNIVERSE</span></Link>
         <p>Her hikâye, kendine ait bir evreni hak eder.</p>
-        <div><Link href="/birthday">Doğum günü</Link><Link href="/auth">Hesabım</Link><Link href="/studio">Studio</Link></div>
+        <div><Link href="/birthday">Doğum günü</Link><Link href="/auth?mode=login">Hesabım</Link><Link href="/studio">Studio</Link><Link href="/privacy">Gizlilik</Link><Link href="/terms">Kullanım koşulları</Link></div>
       </footer>
     </main>
   );

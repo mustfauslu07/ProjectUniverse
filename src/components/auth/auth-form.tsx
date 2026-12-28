@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -24,11 +24,18 @@ function getSafeNextPath(value: string | null): string {
 export function AuthForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [mode, setMode] = useState<'login' | 'register'>('register');
+  const requestedMode = searchParams.get('mode') === 'register' ? 'register' : 'login';
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>(requestedMode);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setMode(requestedMode);
+    setPassword('');
+    setMessage('');
+  }, [requestedMode]);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -36,28 +43,39 @@ export function AuthForm() {
     setBusy(true);
     const supabase = createBrowserSupabaseClient();
     if (!supabase) {
-      setMessage('Supabase henüz bağlanmadı. Önce .env.local dosyasını doldurup SQL migration dosyasını uygulayın.');
+      setMessage('Supabase henüz bağlanmadı. Önce .env.local dosyasını doldurup SQL migration dosyalarını uygulayın.');
       setBusy(false);
       return;
     }
 
-    const result = mode === 'register'
-      ? await supabase.auth.signUp({ email, password })
-      : await supabase.auth.signInWithPassword({ email, password });
+    try {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (mode === 'forgot') {
+        const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent('/account/reset-password')}`;
+        const { error } = await supabase.auth.resetPasswordForEmail(normalizedEmail, { redirectTo });
+        if (error) throw error;
+        setMessage('Şifre yenileme bağlantısı e-posta adresine gönderildi. Gelen kutunu ve gereksiz e-postaları kontrol et.');
+        setBusy(false);
+        return;
+      }
 
-    setBusy(false);
-    if (result.error) {
-      setMessage(result.error.message);
-      return;
-    }
-    if (mode === 'register' && !result.data.session) {
-      setMessage('Hesap oluşturuldu. Giriş yapmadan önce e-posta adresinize gönderilen doğrulama bağlantısını açın.');
-      return;
-    }
+      const result = mode === 'register'
+        ? await supabase.auth.signUp({ email: normalizedEmail, password })
+        : await supabase.auth.signInWithPassword({ email: normalizedEmail, password });
+      if (result.error) throw result.error;
+      if (mode === 'register' && !result.data.session) {
+        setMessage('Hesap oluşturuldu. Giriş yapmadan önce e-posta adresine gönderilen doğrulama bağlantısını aç.');
+        setBusy(false);
+        return;
+      }
 
-    const safeNext = getSafeNextPath(searchParams.get('next'));
-    router.push(safeNext);
-    router.refresh();
+      const safeNext = getSafeNextPath(searchParams.get('next'));
+      router.push(safeNext);
+      router.refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'İşlem tamamlanamadı. Lütfen yeniden dene.');
+      setBusy(false);
+    }
   };
 
   const handleGoogle = async () => {
@@ -79,23 +97,24 @@ export function AuthForm() {
     <main className="auth-wrap">
       <section className="auth-card">
         <div className="eyebrow">Project Universe Studio</div>
-        <h1>{mode === 'register' ? 'Create your account' : 'Welcome back'}</h1>
-        <p>{mode === 'register' ? 'Hikâyeni oluşturmaya başlamak için hesabını aç.' : 'Evrenlerine devam etmek için giriş yap.'}</p>
+        <h1>{mode === 'register' ? 'Hikâyene yer aç.' : mode === 'forgot' ? 'Şifreni yenile.' : 'Yeniden hoş geldin.'}</h1>
+        <p>{mode === 'register' ? 'Hikâyeni oluşturmaya başlamak için hesabını aç.' : mode === 'forgot' ? 'Hesabına bağlı e-posta adresine güvenli bir yenileme bağlantısı göndereceğiz.' : 'Evrenlerine devam etmek için giriş yap.'}</p>
         <form onSubmit={handleSubmit}>
           <div className="auth-field">
             <label htmlFor="email">E-posta</label>
             <input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
           </div>
-          <div className="auth-field">
+          {mode !== 'forgot' ? <div className="auth-field">
             <label htmlFor="password">Şifre</label>
             <input id="password" type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} />
-          </div>
-          <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Lütfen bekleyin…' : mode === 'register' ? 'Hesap oluştur' : 'Giriş yap'}</button>
+          </div> : null}
+          <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Lütfen bekleyin…' : mode === 'register' ? 'Hesap oluştur' : mode === 'forgot' ? 'Yenileme bağlantısı gönder' : 'Giriş yap'}</button>
         </form>
-        <button className="google-button" type="button" onClick={handleGoogle}>Google ile devam et</button>
+        {mode !== 'forgot' ? <button className="google-button" type="button" onClick={handleGoogle}>Google ile devam et</button> : null}
         {message ? <div className="auth-message" role="status">{message}</div> : null}
-        <button className="auth-switch" type="button" onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setMessage(''); }}>
-          {mode === 'register' ? 'Zaten hesabın var mı? Giriş yap' : 'Yeni misin? Hesap oluştur'}
+        {mode === 'login' ? <button className="auth-switch" type="button" onClick={() => { setMode('forgot'); setPassword(''); setMessage(''); }}>Şifreni mi unuttun?</button> : null}
+        <button className="auth-switch" type="button" onClick={() => { setMode(mode === 'register' ? 'login' : mode === 'login' ? 'register' : 'login'); setPassword(''); setMessage(''); }}>
+          {mode === 'register' ? 'Zaten hesabın var mı? Giriş yap' : 'Giriş veya kayıt ekranına dön'}
         </button>
         <Link href="/" className="auth-back">← Ana sayfaya dön</Link>
       </section>

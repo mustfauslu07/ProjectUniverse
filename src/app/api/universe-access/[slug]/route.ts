@@ -1,4 +1,4 @@
-﻿import { createHash, randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/admin';
 import { accessCookieName } from '@/lib/universe/access';
@@ -18,6 +18,23 @@ export async function POST(
   const { slug } = await context.params;
   if (!SLUG_PATTERN.test(slug)) {
     return NextResponse.json({ error: 'Bağlantı veya şifre geçersiz.' }, { status: 400, headers: noStoreHeaders() });
+  }
+
+  // Browser-based password checks are same-origin only. Supabase still enforces
+  // the database-side per-IP attempt window and temporary lockout.
+  const fetchSite = request.headers.get('sec-fetch-site');
+  if (fetchSite === 'cross-site') {
+    return NextResponse.json({ error: 'İstek kaynağı doğrulanamadı.' }, { status: 403, headers: noStoreHeaders() });
+  }
+  const origin = request.headers.get('origin');
+  if (origin) {
+    try {
+      if (new URL(origin).origin !== new URL(request.url).origin) {
+        return NextResponse.json({ error: 'İstek kaynağı doğrulanamadı.' }, { status: 403, headers: noStoreHeaders() });
+      }
+    } catch {
+      return NextResponse.json({ error: 'İstek kaynağı doğrulanamadı.' }, { status: 403, headers: noStoreHeaders() });
+    }
   }
 
   let body: unknown;

@@ -92,9 +92,9 @@ check('A yayınlayabilir', !publishError && typeof publicSlug === 'string' && pu
 if (publishError || typeof publicSlug !== 'string') { console.log(`Sonuç: ${failures} hata`); process.exit(1); }
 
 // Legacy slug is no longer a public link; the published link works for anyone, including B.
-const { data: legacyData } = await anon.rpc('get_unlisted_universe_by_slug', { p_slug: slug });
+const { data: legacyData } = await anon.rpc('get_universe_by_slug', { p_slug: slug, p_session_token_hash: null, p_opening_token_hash: null });
 check('Eski slug ile sayfa açılmaz', legacyData == null);
-const { data: publicData } = await b.rpc('get_unlisted_universe_by_slug', { p_slug: publicSlug });
+const { data: publicData } = await b.rpc('get_universe_by_slug', { p_slug: publicSlug, p_session_token_hash: null, p_opening_token_hash: null });
 check('Yayın bağlantısı B tarafından açılabilir', publicData != null && publicData.slug === publicSlug);
 check('Genel yanıtta owner_id ve iç alanlar yok', publicData != null && !('owner_id' in publicData) && !('draft_hosting_days' in publicData));
 
@@ -108,7 +108,7 @@ const { data: first } = await a.from('universes').select('public_slug, hosting_e
 // A unpublishes: link closes, values remain.
 const { error: unpublishError } = await a.rpc('unpublish_universe', { p_universe_id: universeId });
 check('A yayından kaldırabilir', !unpublishError, unpublishError?.message);
-const { data: closedData } = await anon.rpc('get_unlisted_universe_by_slug', { p_slug: publicSlug });
+const { data: closedData } = await anon.rpc('get_universe_by_slug', { p_slug: publicSlug, p_session_token_hash: null, p_opening_token_hash: null });
 check('Yayından kaldırınca bağlantı kapanır', closedData == null);
 
 // A republishes: same link, same expiry, same first-publish time.

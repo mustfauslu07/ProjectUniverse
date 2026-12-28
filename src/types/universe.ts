@@ -1,7 +1,7 @@
 export type Locale = 'tr' | 'en';
 export type AccessMode = 'unlisted' | 'password';
 export type UniverseStatus = 'draft' | 'published' | 'archived';
-export type ThemeId = 'white-gold' | 'violet' | 'rose';
+export type ThemeId = 'white-gold' | 'violet' | 'rose' | 'emerald';
 export type ExperienceId = 'cosmic-timeline' | 'cinematic-story' | 'memory-journal' | 'birthday-page';
 
 export interface UniverseMemory {
@@ -12,6 +12,9 @@ export interface UniverseMemory {
   photo?: string;
   photoAssetId?: string;
   photoAlt?: string;
+  locationLabel?: string;
+  latitude?: number;
+  longitude?: number;
   appearAt: number;
   sortOrder: number;
 }
@@ -40,6 +43,14 @@ export interface UniverseConfig {
   meetingCaption: string;
   birthdayMessage?: string;
   birthdayLetter?: string;
+  cosmicMergeMessage?: string;
+  skyEventAt?: string;
+  skyLocation?: string;
+  skyLatitude?: number;
+  skyLongitude?: number;
+  capsuleTitle?: string;
+  capsuleMessage?: string;
+  capsuleUnlockAt?: string;
   memoriesLabel: string;
   scrollHint: string;
   soundOnLabel: string;
@@ -48,9 +59,22 @@ export interface UniverseConfig {
   cometDuration: number;
   musicUrl?: string;
   musicEnabled: boolean;
+  musicPlaylist?: string[];
+  voiceMessageUrl?: string;
+  voiceMessageAssetId?: string;
   accessMode: AccessMode;
   status: UniverseStatus;
   hostingExpiresAt?: string | null;
+  releaseAt?: string | null;
+  openingMode?: 'direct' | 'sealed' | 'riddle';
+  openingTitle?: string;
+  openingMessage?: string;
+  welcomeMessage?: string;
+  openingQuestion?: string;
+  openingHint?: string;
+  recipientRepliesEnabled?: boolean;
+  recipientReplyPrompt?: string;
+  linkExpiresAt?: string | null;
   memories: UniverseMemory[];
 }
 

@@ -1,0 +1,65 @@
+warning: in the working copy of '.gitignore', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'PROJECT-DECISIONS.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'README.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'next.config.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'package.json', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'proxy.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'scripts/test-publish-security.mjs', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/account/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/admin/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/api/media/[assetId]/route.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/api/universe-access/[slug]/route.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/auth/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/dashboard/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/globals.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/layout.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/rabia/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/studio/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/app/u/[slug]/page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/auth/auth-form.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/dashboard/publish-controls.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/studio/universe-preview.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/studio/universe-studio.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/universe/birthday-page.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/universe/cinematic-story.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/universe/cosmic-timeline.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/universe/memory-journal.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/components/universe/universe-experience.tsx', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/lib/universe/access.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/lib/universe/repository.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/types/database.ts', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'src/types/universe.ts', LF will be replaced by CRLF the next time Git touches it
+ .gitignore                                      |    3 [32m+[m
+ PROJECT-DECISIONS.md                            |   83 [32m+[m[31m-[m
+ README.md                                       |  177 [32m++[m[31m-[m
+ next.config.ts                                  |   16 [32m+[m
+ package.json                                    |    5 [32m+[m[31m-[m
+ proxy.ts                                        |    2 [32m+[m[31m-[m
+ scripts/test-publish-security.mjs               |    6 [32m+[m[31m-[m
+ src/app/account/page.tsx                        |    6 [32m+[m[31m-[m
+ src/app/admin/page.tsx                          |    4 [32m+[m[31m-[m
+ src/app/api/media/[assetId]/route.ts            |   12 [32m+[m[31m-[m
+ src/app/api/universe-access/[slug]/route.ts     |   19 [32m+[m[31m-[m
+ src/app/auth/page.tsx                           |    2 [32m+[m
+ src/app/dashboard/page.tsx                      |  148 [32m+[m[31m--[m
+ src/app/globals.css                             | 1443 [32m+++++++++++++++++++++++[m
+ src/app/layout.tsx                              |   31 [32m+[m[31m-[m
+ src/app/page.tsx                                |   42 [32m+[m[31m-[m
+ src/app/rabia/page.tsx                          |  175 [32m+[m[31m--[m
+ src/app/studio/page.tsx                         |    1 [32m+[m
+ src/app/u/[slug]/page.tsx                       |   21 [32m+[m[31m-[m
+ src/components/auth/auth-form.tsx               |   71 [32m+[m[31m-[m
+ src/components/dashboard/publish-controls.tsx   |   65 [32m+[m[31m-[m
+ src/components/studio/universe-preview.tsx      |   39 [32m+[m[31m-[m
+ src/components/studio/universe-studio.tsx       |  393 [32m+++++[m[31m-[m
+ src/components/universe/birthday-page.tsx       |  310 [32m++++[m[31m-[m
+ src/components/universe/cinematic-story.tsx     |   33 [32m+[m[31m-[m
+ src/components/universe/cosmic-timeline.tsx     |  388 [32m+++[m[31m---[m
+ src/components/universe/memory-journal.tsx      |  346 [32m+++++[m[31m-[m
+ src/components/universe/universe-experience.tsx |   78 [32m+[m[31m-[m
+ src/lib/universe/access.ts                      |    7 [32m+[m[31m-[m
+ src/lib/universe/repository.ts                  |   96 [32m+[m[31m-[m
+ src/types/database.ts                           |   48 [32m+[m[31m-[m
+ src/types/universe.ts                           |   26 [32m+[m[31m-[m
+ 32 files changed, 3291 insertions(+), 805 deletions(-)
