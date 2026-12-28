@@ -3469,3 +3469,43 @@ img { max-width:100%; }
 .journal-fireworks-fullscreen{position:fixed!important;inset:0!important;z-index:10000!important;width:100vw;height:100vh;height:100dvh;overflow:hidden;pointer-events:none;contain:layout paint}
 .journal-fireworks-fullscreen i{position:absolute;display:block;width:6px;height:6px;border-radius:50%;animation:journal-firework 2.5s ease-out var(--firework-delay) both}
 .journal-wish-wait{margin:18px auto 0;color:rgba(238,227,210,.78);font:italic 18px/1.6 'Cormorant Garamond',serif}
+
+
+/* Softer, individually animated sparks instead of rigid star-shaped bursts. */
+.journal-fireworks-fullscreen>i{
+  width:0;height:0;background:transparent;box-shadow:none;animation:none;
+}
+.journal-fireworks-fullscreen>i::before{
+  content:"";position:absolute;left:0;top:0;width:5px;height:5px;border-radius:50%;
+  background:#fff8dc;box-shadow:0 0 9px 4px #ffe6a8,0 0 22px 8px #ffbf8055;
+  opacity:0;transform:scale(.2);
+  animation:journal-firework-core 1.25s ease-out var(--firework-delay) both;
+}
+.journal-fireworks-fullscreen>i>b{
+  position:absolute;left:0;top:0;display:block;width:2.5px;height:7px;border-radius:50%;
+  background:currentColor;box-shadow:0 0 5px 1px currentColor;
+  opacity:0;transform-origin:center center;
+  animation:journal-particle-flight 1.35s cubic-bezier(.16,.72,.24,1) calc(var(--firework-delay) + var(--particle-delay)) both;
+}
+.journal-fireworks-fullscreen>i>b:nth-child(4n+1){color:#ffe6a8}
+.journal-fireworks-fullscreen>i>b:nth-child(4n+2){color:#ffb6a0}
+.journal-fireworks-fullscreen>i>b:nth-child(4n+3){color:#d9c2ff}
+.journal-fireworks-fullscreen>i>b:nth-child(4n){color:#a9edf0}
+@keyframes journal-particle-flight{
+  0%{opacity:0;transform:rotate(var(--particle-angle)) translateY(0) scale(.25)}
+  14%{opacity:1}
+  72%{opacity:.9}
+  100%{opacity:0;transform:rotate(var(--particle-angle)) translateY(calc(var(--particle-distance)*-1)) scale(.65,.45)}
+}
+@keyframes journal-firework-core{
+  0%{opacity:0;transform:scale(.15)}
+  18%{opacity:1;transform:scale(1.1)}
+  100%{opacity:0;transform:scale(2.8)}
+}
+@media(prefers-reduced-motion:reduce){
+  .journal-fireworks-fullscreen>i::before{animation:none;opacity:.9}
+  .journal-fireworks-fullscreen>i>b{
+    animation:none;opacity:.8;
+    transform:rotate(var(--particle-angle)) translateY(calc(var(--particle-distance)*-1)) scale(.65,.45)
+  }
+}
