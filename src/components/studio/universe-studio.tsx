@@ -46,57 +46,36 @@ function makeId() {
   });
 }
 
-function createInitialDraft(): StudioDraft {
-  const base = demoUniverses['demo-turkce'];
+function createInitialDraft(templateSlug?: 'demo-journal'): StudioDraft {
+  const isRabiaTemplate = templateSlug === 'demo-journal';
+  const base = demoUniverses[isRabiaTemplate ? 'demo-journal' : 'demo-turkce'];
+  const memories = isRabiaTemplate
+    ? base.memories.map((memory, index) => ({
+        ...memory, id: makeId(), photo: undefined, photoAssetId: undefined,
+        photoAlt: '', sortOrder: index + 1,
+      }))
+    : [
+        { id: makeId(), date: '30 Aralık', title: 'Her şeyin başladığı gün', body: 'Hikâyenizin başlangıcını birkaç cümleyle anlatın.', photo: undefined, photoAlt: '', appearAt: 0, sortOrder: 1 },
+        { id: makeId(), date: '12 Haziran', title: 'Unutamadığımız bir gün', body: 'Bu alana anınızı ve yalnızca size özel detayları yazın.', photo: undefined, photoAlt: '', appearAt: 34, sortOrder: 2 },
+      ];
   const slugSuffix = makeId().replace(/[^a-z0-9]/gi, '').slice(0, 6).toLowerCase().padEnd(6, '0');
   return {
     hostingDays: 365,
-    slugSuffix,
+    slugSuffix: isRabiaTemplate ? undefined : slugSuffix,
     universe: {
       ...base,
       id: 'local-studio-draft',
-      slug: `benim-evrenim-${slugSuffix}`,
-      title: 'Bizim Küçük Evrenimiz',
-      status: 'draft',
-      accessMode: 'unlisted',
-      hostingExpiresAt: null,
-      musicUrl: undefined,
-      musicEnabled: false,
-      musicPlaylist: [],
-      voiceMessageUrl: '',
-      voiceMessageAssetId: undefined,
-      releaseAt: null,
-      openingMode: 'direct',
-      openingTitle: 'Sana küçük bir sürprizim var',
-      openingMessage: '',
-      welcomeMessage: 'Bu küçük evreni senin için hazırladım. Her köşesinde birlikte biriktirdiğimiz bir an var.',
-      openingQuestion: '',
-      openingHint: '',
-      recipientRepliesEnabled: false,
-      recipientReplyPrompt: 'Bu küçük evren sende nasıl bir his bıraktı?',
-      linkExpiresAt: null,
-      memories: [
-        {
-          id: makeId(),
-          date: '30 Aralık',
-          title: 'Her şeyin başladığı gün',
-          body: 'Hikâyenizin başlangıcını birkaç cümleyle anlatın.',
-          photo: undefined,
-          photoAlt: '',
-          appearAt: 0,
-          sortOrder: 1,
-        },
-        {
-          id: makeId(),
-          date: '12 Haziran',
-          title: 'Unutamadığımız bir gün',
-          body: 'Bu alana anınızı ve yalnızca size özel detayları yazın.',
-          photo: undefined,
-          photoAlt: '',
-          appearAt: 34,
-          sortOrder: 2,
-        },
-      ],
+      slug: isRabiaTemplate ? 'demo-journal' : `benim-evrenim-${slugSuffix}`,
+      title: isRabiaTemplate ? 'Küçük Anılar Defterimiz' : 'Bizim Küçük Evrenimiz',
+      status: 'draft', accessMode: isRabiaTemplate ? 'password' : 'unlisted',
+      hostingExpiresAt: null, musicUrl: undefined, musicEnabled: false, musicPlaylist: [],
+      voiceMessageUrl: '', voiceMessageAssetId: undefined,
+      releaseAt: isRabiaTemplate ? '2026-12-30T00:00' : null,
+      openingMode: 'direct', openingTitle: 'Sana küçük bir sürprizim var',
+      openingMessage: '', welcomeMessage: 'Bu küçük evreni senin için hazırladım. Her köşesinde birlikte biriktirdiğimiz bir an var.',
+      openingQuestion: '', openingHint: '', recipientRepliesEnabled: false,
+      recipientReplyPrompt: 'Bu küçük evren sende nasıl bir his bıraktı?', linkExpiresAt: null,
+      memories,
     },
   };
 }
@@ -162,7 +141,7 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function UniverseStudio() {
+export function UniverseStudio({ rabiaMode = false }: { rabiaMode?: boolean } = {}) {
   const [draft, setDraft] = useState<StudioDraft>(() => createInitialDraft());
   const [ready, setReady] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -199,7 +178,7 @@ export function UniverseStudio() {
   useEffect(() => {
     if (!ready) return;
     const cloudUniverseId = new URLSearchParams(window.location.search).get('universe');
-    if (cloudUniverseId) {
+    if (cloudUniverseId || rabiaMode) {
       // Cloud records are loaded from the authenticated database first. Never
       // overwrite them with an unrelated browser-local draft during hydration.
       setLocalRecoveryEnabled(false);
@@ -229,7 +208,7 @@ export function UniverseStudio() {
       setLocalRecoveryStatus('unavailable');
     }
     setLocalRecoveryReady(true);
-  }, [ready]);
+  }, [ready, rabiaMode]);
 
   useEffect(() => {
     if (!ready || !localRecoveryReady || !localRecoveryEnabled || isUuid(draft.universe.id)) return;
@@ -248,8 +227,10 @@ export function UniverseStudio() {
 
   useEffect(() => {
     if (!ready) return;
-    const cloudUniverseId = new URLSearchParams(window.location.search).get('universe');
-    if (!cloudUniverseId) return;
+    const params = new URLSearchParams(window.location.search);
+    const cloudUniverseId = params.get('universe');
+    const cloudUniverseSlug = rabiaMode ? 'demo-journal' : params.get('slug');
+    if (!cloudUniverseId && !cloudUniverseSlug) return;
 
     let cancelled = false;
     const loadCloudDraft = async () => {
@@ -268,12 +249,20 @@ export function UniverseStudio() {
           throw new Error('Bu taslağı açmak için hesabınıza giriş yapın.');
         }
 
-        const { data: row, error: universeError } = await supabase
-          .from('universes')
-          .select('*')
-          .eq('id', cloudUniverseId)
-          .eq('owner_id', authData.user.id)
-          .single();
+        const { data: row, error: universeError } = cloudUniverseId
+          ? await supabase.from('universes').select('*')
+            .eq('id', cloudUniverseId).eq('owner_id', authData.user.id).single()
+          : await supabase.from('universes').select('*')
+            .eq('slug', cloudUniverseSlug as string).eq('owner_id', authData.user.id).single();
+
+        if (universeError?.code === 'PGRST116' && rabiaMode && !cloudUniverseId) {
+          setDraft(createInitialDraft('demo-journal'));
+          setPasswordConfigured(false);
+          setCloudDraftLoaded(false);
+          setNotice('Rabia sayfası için ilk taslak hazır. Önce en az 8 karakterli bir erişim şifresi belirle, ardından buluta kaydet.');
+          setNoticeError(false);
+          return;
+        }
         if (universeError) throw universeError;
 
         const { data: memoryRows, error: memoriesError } = await supabase
@@ -387,7 +376,7 @@ export function UniverseStudio() {
 
     void loadCloudDraft();
     return () => { cancelled = true; };
-  }, [ready]);
+  }, [ready, rabiaMode]);
 
   const updateUniverse = <K extends keyof UniverseConfig,>(key: K, value: UniverseConfig[K]) => {
     setDraft((current) => ({ ...current, universe: { ...current.universe, [key]: value } }));
@@ -790,7 +779,9 @@ export function UniverseStudio() {
         setCloudAutosaveStatus('waiting');
       }
       setCloudDraftLoaded(true);
-      window.history.replaceState({}, '', `/studio?universe=${encodeURIComponent(savedId)}`);
+      window.history.replaceState({}, '', rabiaMode
+        ? `/rabia-editor?universe=${encodeURIComponent(savedId)}`
+        : `/studio?universe=${encodeURIComponent(savedId)}`);
       setNotice(universe.status === 'published' ? 'Yayındaki evren güncellendi. Mevcut bağlantı korundu; yayın süresi uzatılmadı.' : 'Taslak ve fotoğraflar özel bulut deposuna kaydedildi.');
       setNoticeError(false);
     } catch (error) {
@@ -841,12 +832,12 @@ setNoticeError(true);
 
   const resetDraft = () => {
     if (!window.confirm('Mevcut taslağı silip örnek bilgilerle yeniden başlatmak istiyor musunuz?')) return;
-    setDraft(createInitialDraft());
+    setDraft(createInitialDraft(rabiaMode ? 'demo-journal' : undefined));
     try { window.localStorage.removeItem(LOCAL_DRAFT_KEY); } catch { /* Storage may be unavailable in private mode. */ }
     setLocalRecoveryStatus('ready');
     setPasswordConfigured(false);
     setAccessPassword('');
-    window.history.replaceState({}, '', '/studio?new=1');
+    window.history.replaceState({}, '', rabiaMode ? '/rabia-editor?new=1' : '/studio?new=1');
     setNotice('Yeni örnek taslak oluşturuldu.');
     setNoticeError(false);
   };
@@ -958,7 +949,7 @@ setNoticeError(true);
 
         <section className="studio-editor">
           <div className="studio-heading-row">
-            <div><div className="eyebrow">UNIVERSE BUILDER</div><h2>{universe.status === 'published' ? 'Yayındaki hikâyeyi düzenle' : 'Yeni bir hikâye'}</h2></div>
+            <div><div className="eyebrow">{rabiaMode ? 'RABIA · ÖZEL DÜZENLEME' : 'UNIVERSE BUILDER'}</div><h2>{rabiaMode ? (universe.status === 'published' ? 'Rabia’nın sayfasını düzenle' : 'Rabia’nın sayfasını hazırla') : universe.status === 'published' ? 'Yayındaki hikâyeyi düzenle' : 'Yeni bir hikâye'}</h2></div>
             <span className="studio-status">{universe.status === 'published' ? '● YAYINDA' : '● TASLAK'}</span>
           </div>
 
@@ -1043,11 +1034,11 @@ setNoticeError(true);
               </div>
             ) : null}
           <section className="studio-section" id="memories">
-            <div className="studio-section-heading"><span>03</span><div><h3>Anılarını ekle</h3><p>15–20 anı sayfası güzel bir uzunluk olur. İstediğin kadar sayfa ekleyebilir, silebilir ve sıralayabilirsin.</p></div></div>
+            <div className="studio-section-heading"><span>03</span><div><h3>{universe.experience === 'memory-journal' ? 'Anı sayfalarını düzenle' : 'Anılarını ekle'}</h3><p>{universe.experience === 'memory-journal' ? `${universe.memories.length} sayfa hazır. Her anı bir defter sayfasıdır; dilediğin kadar ekleyebilir, silebilir ve sıralayabilirsin.` : '15–20 anı sayfası güzel bir uzunluk olur. İstediğin kadar sayfa ekleyebilir, silebilir ve sıralayabilirsin.'}</p></div></div>
             <div className="studio-memory-list">
               {universe.memories.slice().sort((a, b) => a.sortOrder - b.sortOrder).map((memory, index) => (
                 <article className={`studio-memory-card${draggingMemoryId === memory.id ? ' is-dragging' : ''}`} key={memory.id} draggable onDragStart={(event) => { setDraggingMemoryId(memory.id); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', memory.id); }} onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }} onDrop={(event) => { event.preventDefault(); const sourceId = event.dataTransfer.getData('text/plain') || draggingMemoryId; if (sourceId) reorderMemory(sourceId, memory.id); setDraggingMemoryId(null); }} onDragEnd={() => setDraggingMemoryId(null)}>
-                  <div className="studio-memory-card-head"><div><span>ANI {String(index + 1).padStart(2, '0')}</span><strong>{memory.title || 'Yeni anı'}</strong></div><div className="studio-memory-actions"><button type="button" aria-label="Yukarı taşı" disabled={index === 0} onClick={() => moveMemory(memory.id, -1)}>↑</button><button type="button" aria-label="Aşağı taşı" disabled={index === universe.memories.length - 1} onClick={() => moveMemory(memory.id, 1)}>↓</button><button type="button" aria-label="Anıyı sil" onClick={() => removeMemory(memory.id)}>×</button></div></div>
+                  <div className="studio-memory-card-head"><div><span>{universe.experience === 'memory-journal' ? 'SAYFA' : 'ANI'} {String(index + 1).padStart(2, '0')}</span><strong>{memory.title || 'Yeni anı'}</strong></div><div className="studio-memory-actions"><button type="button" aria-label="Yukarı taşı" disabled={index === 0} onClick={() => moveMemory(memory.id, -1)}>↑</button><button type="button" aria-label="Aşağı taşı" disabled={index === universe.memories.length - 1} onClick={() => moveMemory(memory.id, 1)}>↓</button><button type="button" aria-label="Anıyı sil" onClick={() => removeMemory(memory.id)}>×</button></div></div>
                   <div className="studio-memory-grid">
                     <label className="studio-field"><span>Tarih</span><input value={memory.date} maxLength={40} onChange={(event) => updateMemory(memory.id, { date: event.target.value })} /></label>
                     <label className="studio-field"><span>Başlık</span><input value={memory.title} maxLength={70} onChange={(event) => updateMemory(memory.id, { title: event.target.value })} /></label>
@@ -1062,7 +1053,7 @@ setNoticeError(true);
                 </article>
               ))}
             </div>
-            <button className="studio-add-memory" type="button" onClick={addMemory}>＋ Yeni anı ekle</button>
+            <button className="studio-add-memory" type="button" onClick={addMemory}>＋ {universe.experience === 'memory-journal' ? 'Yeni sayfa ekle' : 'Yeni anı ekle'}</button>
           </section>
 
           <section className="studio-section" id="settings">
@@ -1109,7 +1100,7 @@ setNoticeError(true);
             <div><span>{universe.status === 'published' ? 'LIVE EDIT' : isUuid(universe.id) ? 'CLOUD DRAFT' : 'NEW DRAFT'}</span><strong>{universe.memories.length} anı · {formatBytes(imageBytes)} fotoğraf verisi</strong><small>Bulut kaydı fotoğrafları özel depoya yükler ve anılarla güvenli biçimde eşleştirir.</small><small className="studio-local-recovery-status" aria-live="polite">{isUuid(universe.id) ? (cloudAutosaveStatus === 'waiting' ? 'Değişiklikler durduğunda buluta otomatik kaydedilecek…' : cloudAutosaveStatus === 'saved' ? 'Bulut otomatik kaydı etkin · son durum kaydedildi.' : 'Bulut otomatik kaydı hazır.') : localRecoveryStatus === 'saving' ? 'Bu cihazda kurtarma taslağı kaydediliyor…' : localRecoveryStatus === 'saved' ? 'Bu cihazda otomatik kurtarma açık.' : localRecoveryStatus === 'unavailable' ? 'Tarayıcı depolaması kullanılamıyor; JSON yedeği indirmeni öneririz.' : 'Bu cihazda otomatik kurtarma hazır.'}</small></div>
             <div className="studio-save-actions"><button type="button" className="studio-quiet-button" onClick={resetDraft}>Sıfırla</button><button type="button" className="studio-quiet-button" onClick={exportDraft}>JSON indir</button><button type="button" className="studio-preview-button" onClick={() => setPreviewOpen(true)}>Önizle ↗</button><button type="button" className="studio-cloud-save-button" onClick={saveDraftToCloud} disabled={cloudBusy || !ready}>{cloudBusy ? 'Bulut işlemi…' : universe.status === 'published' ? 'Yayını güncelle ↗' : 'Buluta kaydet ↗'}</button></div>
           </section>
-          {notice ? <p className={`studio-notice ${noticeError ? 'is-error' : ''}`} role="status">{notice}{loginRequired ? <> <Link href="/auth?next=%2Fstudio">Giriş yap / hesap oluştur ↗</Link></> : null}</p> : null}
+          {notice ? <p className={`studio-notice ${noticeError ? 'is-error' : ''}`} role="status">{notice}{loginRequired ? <> <Link href={rabiaMode ? '/auth?next=%2Frabia-editor' : '/auth?next=%2Fstudio'}>Giriş yap / hesap oluştur ↗</Link></> : null}</p> : null}
           {!ready ? <p className="studio-notice">Önceki taslak yükleniyor…</p> : null}
           {isUuid(universe.id) ? <RevisionHistoryPanel universeId={universe.id} /> : null}
         </section>
