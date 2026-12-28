@@ -3408,3 +3408,20 @@ img { max-width:100%; }
 @keyframes journal-firework{0%{opacity:0;transform:scale(.2)}18%{opacity:1}100%{opacity:0;transform:scale(5) translateY(-35px)}}
 .journal-fireworks-scene h2,.journal-fireworks-scene p,.journal-fireworks-scene button,.journal-fireworks-scene>.journal-birthday-kicker{position:relative;z-index:1}
 @media(prefers-reduced-motion:reduce){.journal-cake-candles i:before,.journal-fireworks i{animation:none;opacity:1}}
+
+
+/* Birthday cover + continuous fireworks across the entire Memory Journal */
+.memory-journal{position:relative;isolation:isolate}
+.journal-global-fireworks{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.journal-global-fireworks i{position:absolute;left:var(--firework-x);top:var(--firework-y);width:3px;height:3px;border-radius:50%;background:hsl(var(--firework-hue) 90% 78%);box-shadow:0 0 8px 2px hsl(var(--firework-hue) 95% 72% / .75),0 0 22px 5px hsl(var(--firework-hue) 95% 65% / .35);opacity:0;animation:journal-global-burst var(--firework-duration) ease-out var(--firework-delay) infinite}
+@keyframes journal-global-burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}8%{opacity:.95}58%{opacity:.7;transform:translate(-50%,-50%) scale(4.2)}100%{opacity:0;transform:translate(-50%,-50%) scale(5.2)}}
+.journal-cover-book{position:relative;z-index:1}
+.journal-cover-birthday{width:min(330px,100%);margin:24px auto 12px;text-align:center}
+.journal-cover-birthday .journal-cake{transform:scale(.78);transform-origin:top center;margin:24px auto -12px}
+.journal-cover-birthday>span{display:block;color:#e8c98d;font-size:9px;letter-spacing:.24em}
+.journal-cover-birthday>p{max-width:300px;margin:9px auto 0;color:rgba(238,227,210,.7);font:italic 16px/1.45 'Cormorant Garamond',serif}
+.journal-cover-book>small{position:relative;z-index:1;display:block;margin-top:15px}
+.journal-birthday-entry,.journal-birthday-scene,.journal-header,.journal-cover,.journal-pages,.journal-modal{position:relative;z-index:1}
+.journal-paper-noise{z-index:0}
+@media(max-width:640px){.journal-cover-birthday{margin-top:16px}.journal-cover-birthday .journal-cake{transform:scale(.68);margin-bottom:-25px}}
+@media(prefers-reduced-motion:reduce){.journal-global-fireworks i{animation:none;opacity:.28}}
