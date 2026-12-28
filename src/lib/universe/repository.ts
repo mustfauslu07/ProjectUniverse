@@ -133,7 +133,7 @@ export async function getUniverseBySlug(slug: string, accessToken?: string, open
     p_session_token_hash: accessToken ? hashAccessToken(accessToken) : null,
     p_opening_token_hash: openingToken ? hashAccessToken(openingToken) : null,
   });
-  if (error || !data) return null;
+  if (error || !data) return slug === 'demo-journal' ? null : demoFallback;
 
   const record = data as unknown as PublicUniversePayload;
   if (record.hosting_expires_at && new Date(record.hosting_expires_at).getTime() <= Date.now()) return null;
