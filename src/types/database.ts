@@ -125,7 +125,7 @@ export type Database = {
       get_public_universe_media_paths: { Args: { p_asset_ids: string[]; p_opening_token_hash: string | null }; Returns: Json };
       publish_universe: { Args: { p_universe_id: string }; Returns: string };
       unpublish_universe: { Args: { p_universe_id: string }; Returns: undefined };
-      save_birthday_content: { Args: { p_universe_id: string; p_message: string; p_letter: string }; Returns: undefined };
+      save_birthday_content: { Args: { p_universe_id: string; p_message: string; p_letter: string; p_fireworks_count: number }; Returns: undefined };
       save_cosmic_features: { Args: { p_universe_id: string; p_cosmic_merge_message: string; p_sky_event_at: string | null; p_sky_location: string; p_sky_latitude: number | null; p_sky_longitude: number | null; p_capsule_title: string; p_capsule_message: string; p_capsule_unlock_at: string | null }; Returns: undefined };
       save_universe_draft: { Args: { p_universe_id: string | null; p_universe_data: Json; p_memories: Json }; Returns: string };
       register_universe_photo: { Args: { p_universe_id: string; p_storage_path: string; p_original_filename?: string | null }; Returns: string };
