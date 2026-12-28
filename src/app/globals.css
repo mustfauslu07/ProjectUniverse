@@ -3512,3 +3512,22 @@ img { max-width:100%; }
     transform:translate(var(--particle-x),var(--particle-y)) scale(.8)
   }
 }
+
+/* Persistent countdown for Rabia's December 30 gift page. */
+.rabia-countdown-banner{
+  position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:20000;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  max-width:calc(100vw - 24px);padding:9px 16px;border:1px solid rgba(231,201,140,.38);
+  border-radius:999px;background:rgba(8,9,16,.88);backdrop-filter:blur(14px);
+  box-shadow:0 8px 30px rgba(0,0,0,.32),0 0 24px rgba(231,201,140,.08);
+  color:#f3eee5;pointer-events:none;white-space:nowrap;
+}
+.rabia-countdown-label{color:#e7c98c;font-size:9px;font-weight:600;letter-spacing:.16em}
+.rabia-countdown-time{font-variant-numeric:tabular-nums;font-size:15px;letter-spacing:.09em}
+.rabia-countdown-units{color:#aaa5a0;font-size:8px;letter-spacing:.08em}
+@media(max-width:560px){
+  .rabia-countdown-banner{top:8px;gap:8px;padding:8px 11px}
+  .rabia-countdown-label{font-size:8px;letter-spacing:.1em}
+  .rabia-countdown-time{font-size:13px;letter-spacing:.04em}
+  .rabia-countdown-units{display:none}
+}
