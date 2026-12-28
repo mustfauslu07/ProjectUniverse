@@ -61,6 +61,8 @@ const blank: Memory = { date: "Yeni anı", title: "Başlık", note: "Birkaç cü
 export default function RabiaExperience({ saved, edit }: { saved: Partial<Content> | null; edit: boolean }) {
   const [content, setContent] = useState<Content>({ ...defaults, ...saved });
   const [status, setStatus] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [scene, setScene] = useState<Scene>("intro");
   const [memoryIndex, setMemoryIndex] = useState(0);
   const [letterOpen, setLetterOpen] = useState(false);
@@ -80,17 +82,58 @@ export default function RabiaExperience({ saved, edit }: { saved: Partial<Conten
 
   const upload = async (file?: File) => {
     if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setStatus("Yalnızca JPG, PNG veya WEBP fotoğrafı seçebilirsin.");
+      return;
+    }
+    if (file.size > 10_000_000) {
+      setStatus("Fotoğraf 10 MB sınırını aşıyor.");
+      return;
+    }
+
     const i = memoryIndex;
-    setStatus("Yükleniyor…");
-    const res = await fetch("/api/rabia", { method: "POST", headers: { "content-type": file.type }, body: file });
-    if (!res.ok) return setStatus("Yüklenemedi (JPG/PNG/WEBP, en fazla 10 MB)");
-    patch(i, { photo: (await res.json()).url });
-    setStatus("Fotoğraf eklendi, Kaydet'e bas");
+    setUploading(true);
+    setStatus("Fotoğraf yükleniyor…");
+    try {
+      const res = await fetch("/api/rabia", {
+        method: "POST",
+        headers: { "content-type": file.type },
+        body: file,
+      });
+      if (!res.ok) {
+        setStatus("Fotoğraf yüklenemedi. Sunucu yanıtını kontrol et.");
+        return;
+      }
+      const result = (await res.json()) as { url?: string };
+      if (!result.url) {
+        setStatus("Sunucudan fotoğraf adresi alınamadı.");
+        return;
+      }
+      patch(i, { photo: result.url });
+      setStatus("Fotoğraf eklendi. Kalıcı olması için Kaydet'e bas.");
+    } catch {
+      setStatus("Bağlantı hatası: fotoğraf yüklenemedi.");
+    } finally {
+      setUploading(false);
+    }
   };
 
   const save = async () => {
-    const res = await fetch("/api/rabia", { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(content) });
-    setStatus(res.ok ? "Kaydedildi" : "Kaydedilemedi");
+    if (saving || uploading) return;
+    setSaving(true);
+    setStatus("Değişiklikler kaydediliyor…");
+    try {
+      const res = await fetch("/api/rabia", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(content),
+      });
+      setStatus(res.ok ? "Kaydedildi." : "Kaydedilemedi. Sunucu yanıtını kontrol et.");
+    } catch {
+      setStatus("Bağlantı hatası: değişiklikler kaydedilemedi.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const [left, setLeft] = useState("");
@@ -124,7 +167,7 @@ export default function RabiaExperience({ saved, edit }: { saved: Partial<Conten
       <div className="rabia-glow glow-two" aria-hidden="true" />
 
       {edit && <div className="edit-bar">
-        <button onClick={save}>Kaydet</button>
+        <button onClick={save} disabled={saving || uploading}>{saving ? "Kaydediliyor…" : "Kaydet"}</button>
         <a href="/rabia">Önizle</a>
         <span role="status">{status || "Yazıya tıklayıp değiştir"}</span>
       </div>}
@@ -177,7 +220,7 @@ export default function RabiaExperience({ saved, edit }: { saved: Partial<Conten
           <div className="memory-book">
             <div className="memory-photo-placeholder">
               {memory.photo ? <img src={memory.photo} alt={memory.title} /> : <><span className="photo-spark">✦</span><small>{edit ? "Henüz fotoğraf yok" : "Bu anın fotoğrafı kalbimizde"}</small></>}
-              {edit && <label className="photo-pick">Fotoğraf seç<input type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => upload(e.target.files?.[0])} /></label>}
+              {edit && <label className="photo-pick">{uploading ? "Yükleniyor…" : "Fotoğraf seç"}<input type="file" accept="image/jpeg,image/png,image/webp" disabled={uploading || saving} onChange={(e) => { upload(e.target.files?.[0]); e.currentTarget.value = ""; }} /></label>}
             </div>
             <div className="memory-copy">
               <span className="memory-date">{m("date")}</span>
