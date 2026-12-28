@@ -94,7 +94,7 @@ export default function Sky({ show }: { show: number }) {
         y: height + 8,
         targetY: height * (0.16 + Math.random() * 0.27),
         heart: false,
-        wait: index * 76,
+        wait: index * 48,
       });
     }
     rockets.push({
@@ -102,7 +102,7 @@ export default function Sky({ show }: { show: number }) {
       y: height + 8,
       targetY: height * 0.29,
       heart: true,
-      wait: 520,
+      wait: 300,
     });
 
     const draw = () => {
@@ -115,7 +115,7 @@ export default function Sky({ show }: { show: number }) {
           continue;
         }
 
-        rocket.y -= 4.4;
+        rocket.y -= 5.5;
         addParticle({
           x: rocket.x,
           y: rocket.y + 8,
@@ -140,7 +140,7 @@ export default function Sky({ show }: { show: number }) {
         particle.vy += particle.gravity;
         particle.vx *= 0.987;
         particle.vy *= 0.987;
-        particle.life -= 0.0065;
+        particle.life -= 0.0085;
 
         if (particle.life <= 0) {
           particles.splice(index, 1);
