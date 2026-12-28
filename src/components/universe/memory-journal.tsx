@@ -48,6 +48,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
   const pageSize = isMobile ? 1 : 2;
   const memorySpreadCount = Math.ceil(memories.length / pageSize);
   const finalPage = memorySpreadCount + 1;
+  const fireworksCount = Math.max(1, Math.min(100, Math.round(universe.birthdayFireworksCount ?? 32)));
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 640px)');
@@ -79,6 +80,12 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [selectedMemory]);
+
+  useEffect(() => {
+    if (birthdayStep !== 'blown') return;
+    const timer = window.setTimeout(() => setBirthdayStep('fireworks'), 2000);
+    return () => window.clearTimeout(timer);
+  }, [birthdayStep]);
 
 
   const openJournal = async () => {
@@ -421,13 +428,13 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
             <div className="journal-cake-plate"/>
           </div>
           <p>{birthdayStep === 'blown' ? (isTr ? 'Şimdi dileğin için gökyüzüne bak…' : 'Now look up and watch your wish take flight…') : (isTr ? 'Hazırsan mumları üfle. Dileğin bizimle birlikte gökyüzüne karışsın.' : 'When you are ready, blow out the candles and send your wish into the sky.')}</p>
-          <button type="button" className="journal-birthday-next journal-blow-button" onClick={() => setBirthdayStep(birthdayStep === 'blown' ? 'fireworks' : 'blown')}>{birthdayStep === 'blown' ? (isTr ? 'Havai fişekleri başlat' : 'Start the fireworks') : (isTr ? 'Mumları üfle ✨' : 'Blow out the candles ✨')} <i>→</i></button>
+          {birthdayStep === 'wish' ? <button type="button" className="journal-birthday-next journal-blow-button" onClick={() => setBirthdayStep('blown')}>{isTr ? 'Mumları üfle ✨' : 'Blow out the candles ✨'} <i>→</i></button> : <p className="journal-wish-wait">{isTr ? 'Dileğin kabul olsun…' : 'May your wish come true…'}</p>}
         </section>
       ) : null}
 
       {birthdayStep === 'fireworks' ? (
         <section className="journal-birthday-scene journal-fireworks-scene" aria-live="polite">
-          <div className="journal-fireworks" aria-hidden="true">{Array.from({length: 18}, (_, i) => <i key={i} style={{'--firework-delay': `${i * 115}ms`, '--firework-x': `${(i * 47) % 92 + 4}%`, '--firework-y': `${(i * 29) % 48 + 8}%`} as CSSProperties}/>)}</div>
+          <div className="journal-fireworks journal-fireworks-fullscreen" aria-hidden="true">{Array.from({length: fireworksCount}, (_, i) => <i key={i} style={{'--firework-delay': `${(i % 24) * 85}ms`, '--firework-x': `${(i * 47 + 11) % 94 + 3}%`, '--firework-y': `${(i * 29 + 7) % 78 + 6}%`} as CSSProperties}/>)}</div>
           <span className="journal-birthday-kicker">{isTr ? '30 ARALIK · BİZİM GÜNÜMÜZ' : 'DECEMBER 30 · OUR DAY'}</span>
           <h2>{isTr ? 'İyi ki doğdun, Rabia.' : 'Happy birthday, Rabia.'}</h2>
           <p>{isTr ? 'Daha yazılacak çok güzel sayfamız var.' : 'We still have so many beautiful pages to write.'}</p>
