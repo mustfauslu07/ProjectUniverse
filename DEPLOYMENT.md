@@ -26,7 +26,8 @@ For an existing project:
 
 - If it is at `0015`, apply `0016_allow_cosmic_feature_edits_on_published.sql` once, then `0017_gift_delivery_replies_and_revisions.sql` once.
 - If it is already at `0016`, apply only `0017_gift_delivery_replies_and_revisions.sql` once.
-- If it is already at `0017`, apply only `0018_memory_journal_fireworks.sql` once.\n- If it is already at `0018`, do not rerun any migration.
+- If it is already at `0017`, apply only `0018_memory_journal_fireworks.sql` once.
+- If it is already at `0018`, do not rerun any migration.
 
 Run each complete file in Supabase SQL Editor. `0017` requires the `pgcrypto` extension, which the migration checks before creating answer hashing functions. Migration `0018` adds the Studio-controlled Memory Journal fireworks count (8–100) and updates the public read/save RPCs. It adds columns/RPCs but does not delete existing universes or memories. Never apply it to production before taking a Supabase backup. The app installer never runs SQL automatically.
 
