@@ -995,7 +995,7 @@ setNoticeError(true);
               <label className="studio-field"><span>İki kişinin kısa etiketi</span><div className="studio-inline-fields"><input aria-label="Birinci kişi etiketi" value={universe.personOneLabel} maxLength={18} onChange={(event) => updateUniverse('personOneLabel', event.target.value)} /><input aria-label="İkinci kişi etiketi" value={universe.personTwoLabel} maxLength={18} onChange={(event) => updateUniverse('personTwoLabel', event.target.value)} /></div></label>
               <label className="studio-field"><span>Özel tarih</span><input value={universe.meetingDate} maxLength={35} onChange={(event) => updateUniverse('meetingDate', event.target.value)} /></label>
               <label className="studio-field"><span>{universe.experience === 'birthday-page' ? 'Kutlama alt yazısı' : 'Tarihin alt yazısı'}</span><input value={universe.meetingCaption} maxLength={85} onChange={(event) => updateUniverse('meetingCaption', event.target.value)} /></label>
-              {universe.experience === 'birthday-page' ? (
+              {(universe.experience === 'birthday-page' || universe.experience === 'memory-journal') ? (
                 <>
                   <div className="studio-birthday-copy-note"><strong>Doğum günü metinleri</strong><span>Açılış mesajını ve mektubu buradan kişiselleştir. Değişiklikler önizlemede görünür ve buluta kaydedilir.</span></div>
                   <label className="studio-field studio-field-wide"><span>Açılışta görünecek özel mesaj</span><textarea rows={4} maxLength={420} value={universe.birthdayMessage ?? ''} onChange={(event) => updateUniverse('birthdayMessage', event.target.value)} /><small>En fazla 420 karakter.</small></label>
