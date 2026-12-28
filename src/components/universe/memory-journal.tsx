@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, TouchEvent } from 'react';
+import { createPortal } from 'react-dom';
 import type { UniverseConfig, UniverseMemory } from '@/types/universe';
 
 interface ExperienceProps { universe: UniverseConfig }
@@ -48,7 +49,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
   const pageSize = isMobile ? 1 : 2;
   const memorySpreadCount = Math.ceil(memories.length / pageSize);
   const finalPage = memorySpreadCount + 1;
-  const fireworksCount = Math.max(1, Math.min(100, Math.round(universe.birthdayFireworksCount ?? 32)));
+  const fireworksCount = Math.max(8, Math.min(100, Math.round(universe.birthdayFireworksCount ?? 32)));
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 640px)');
@@ -283,6 +284,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
   const leafBackSide = isMobile ? 'mobile' : turning?.direction === 'next' ? 'left' : 'right';
 
   return (
+    <>
     <main className="memory-journal" style={style} lang={universe.locale}>
       <div className="journal-paper-noise" aria-hidden="true" />
       <header className="journal-header">
@@ -434,7 +436,6 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
 
       {birthdayStep === 'fireworks' ? (
         <section className="journal-birthday-scene journal-fireworks-scene" aria-live="polite">
-          <div className="journal-fireworks journal-fireworks-fullscreen" aria-hidden="true">{Array.from({length: fireworksCount}, (_, i) => <i key={i} style={{'--firework-delay': `${(i % 24) * 85}ms`, '--firework-x': `${(i * 47 + 11) % 94 + 3}%`, '--firework-y': `${(i * 29 + 7) % 78 + 6}%`} as CSSProperties}/>)}</div>
           <span className="journal-birthday-kicker">{isTr ? '30 ARALIK · BİZİM GÜNÜMÜZ' : 'DECEMBER 30 · OUR DAY'}</span>
           <h2>{isTr ? 'İyi ki doğdun, Rabia.' : 'Happy birthday, Rabia.'}</h2>
           <p>{isTr ? 'Daha yazılacak çok güzel sayfamız var.' : 'We still have so many beautiful pages to write.'}</p>
@@ -453,5 +454,21 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
       ) : null}
       {universe.musicUrl ? <audio ref={audioRef} src={universe.musicUrl} loop preload="none" /> : null}
     </main>
+    {birthdayStep === 'fireworks' && typeof document !== 'undefined' ? createPortal(
+      <div className="journal-fireworks journal-fireworks-fullscreen" aria-hidden="true">
+        {Array.from({ length: fireworksCount }, (_, i) => (
+          <i
+            key={i}
+            style={{
+              '--firework-delay': `${i * 65}ms`,
+              '--firework-x': `${6 + ((i * 0.618033988749895) % 1) * 88}%`,
+              '--firework-y': `${10 + ((i * 0.7548776662466927) % 1) * 68}%`,
+            } as CSSProperties}
+          />
+        ))}
+      </div>,
+      document.body,
+    ) : null}
+    </>
   );
 }
