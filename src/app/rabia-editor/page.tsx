@@ -1,4 +1,5 @@
 import { UniverseStudio } from '@/components/studio/universe-studio';
+import { requireAdminContext } from '@/lib/admin/guard';
 
 export const metadata = {
   title: 'Rabia’nın Özel Sayfası · Düzenleme',
@@ -6,6 +7,7 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RabiaEditorPage() {
+export default async function RabiaEditorPage() {
+  await requireAdminContext();
   return <UniverseStudio rabiaMode />;
 }
