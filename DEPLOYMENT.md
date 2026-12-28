@@ -24,8 +24,8 @@ For a new Supabase project, apply all SQL files in `supabase/migrations` in file
 
 For an existing project:
 
-- If it is at `0015`, apply `0016_allow_cosmic_feature_edits_on_published.sql` once, then `0017_gift_delivery_replies_and_revisions.sql` once.
-- If it is already at `0016`, apply only `0017_gift_delivery_replies_and_revisions.sql` once.
+- If it is at `0015`, apply `0016_allow_cosmic_feature_edits_on_published.sql`, `0017_gift_delivery_replies_and_revisions.sql`, then `0018_memory_journal_fireworks.sql` once each.
+- If it is already at `0016`, apply `0017_gift_delivery_replies_and_revisions.sql` and then `0018_memory_journal_fireworks.sql` once each.
 - If it is already at `0017`, apply only `0018_memory_journal_fireworks.sql` once.
 - If it is already at `0018`, do not rerun any migration.
 
