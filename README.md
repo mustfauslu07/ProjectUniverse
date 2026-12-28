@@ -53,7 +53,7 @@ Never prefix the service-role key with `NEXT_PUBLIC_`. Do not include `.env.loca
 
 ## Database setup
 
-Apply migrations `0001` through `0018` in filename order to a new Supabase project. On an existing database at `0015`, apply `0016`, `0017`, then `0018` once each. At `0016`, apply `0017` and `0018`; at `0017`, apply only `0018`. If already at `0018`, do not rerun migrations. Back up the database first. Back up the database first. Migration `0017` requires pgcrypto and fails early if it is unavailable. Run `scripts/audit-rls.sql` in Supabase SQL Editor with the postgres role after migration; it checks RLS on delivery/reply/revision tables, service-role-only security RPCs and private Storage.
+Apply migrations `0001` through `0018` in filename order to a new Supabase project. On an existing database at `0015`, apply `0016`, `0017`, then `0018` once each. At `0016`, apply `0017` and `0018`; at `0017`, apply only `0018`. If already at `0018`, do not rerun migrations. Back up the database first. Migration `0017` requires pgcrypto and fails early if it is unavailable. Run `scripts/audit-rls.sql` in Supabase SQL Editor with the postgres role after migration; it checks RLS on delivery/reply/revision tables, service-role-only security RPCs and private Storage.
 
 ## Delivery and access model
 
