@@ -6,6 +6,7 @@ import { PasswordGate } from '@/components/universe/password-gate';
 import { OpeningGate } from '@/components/universe/opening-gate';
 import { ScheduledGiftPage } from '@/components/universe/scheduled-gift-page';
 import { RabiaCountdown } from '@/components/universe/rabia-countdown';
+import { RabiaEntry } from '@/components/universe/rabia-entry';
 import { getUniverseBySlug, getUniverseTeaserBySlug, hasOpeningAccess, hasPasswordAccess, isPasswordProtectedUniverse } from '@/lib/universe/repository';
 import { accessCookieName, openingCookieName } from '@/lib/universe/access';
 
@@ -25,15 +26,17 @@ export default async function UniversePage({ params }: UniversePageProps) {
   const isRabiaPage = slug === 'demo-journal';
   const countdown = isRabiaPage ? <RabiaCountdown /> : null;
 
-  // On Rabia's page the password prompt must appear before any scheduled teaser.
-  if (isRabiaPage && await isPasswordProtectedUniverse(slug) && !(await hasPasswordAccess(slug, accessToken))) {
+  // Rabia's page always starts at the password prompt, even before its first
+  // database record is created. The editor creates that protected record.
+  if (isRabiaPage && !(await hasPasswordAccess(slug, accessToken))) {
     return <>{countdown}<PasswordGate slug={slug} /></>;
   }
 
   const teaser = await getUniverseTeaserBySlug(slug, accessToken);
 
   if (teaser?.releaseAt && new Date(teaser.releaseAt).getTime() > Date.now()) {
-    return <>{countdown}<ScheduledGiftPage title={teaser.title} releaseAt={teaser.releaseAt} locale={teaser.locale} /></>;
+    const scheduledPage = <ScheduledGiftPage title={teaser.title} releaseAt={teaser.releaseAt} locale={teaser.locale} />;
+    return <>{countdown}{isRabiaPage ? <RabiaEntry>{scheduledPage}</RabiaEntry> : scheduledPage}</>;
   }
 
   const universe = await getUniverseBySlug(slug, accessToken, openingToken);
@@ -50,5 +53,6 @@ export default async function UniversePage({ params }: UniversePageProps) {
   if (universe.status !== 'published') notFound();
   if (universe.hostingExpiresAt && new Date(universe.hostingExpiresAt).getTime() <= Date.now()) notFound();
 
-  return <>{countdown}<UniverseExperience universe={universe} /></>;
+  const experience = <UniverseExperience universe={universe} />;
+  return <>{countdown}{isRabiaPage ? <RabiaEntry>{experience}</RabiaEntry> : experience}</>;
 }
