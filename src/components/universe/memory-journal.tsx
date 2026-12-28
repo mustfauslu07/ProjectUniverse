@@ -33,6 +33,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
   const [bookPage, setBookPage] = useState(0);
   const [turning, setTurning] = useState<PageTurn | null>(null);
   const [isMobile, setIsMobile] = useState(false);
+  const [birthdayStep, setBirthdayStep] = useState<'letter' | 'cake' | 'fireworks' | null>(null);
 
   const memories = useMemo(
     () => [...universe.memories].sort((a, b) => a.sortOrder - b.sortOrder),
@@ -371,6 +372,52 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
         <div className="journal-book-caption">{isTr ? 'Her sayfada saklı bir anı var.' : 'There is a memory tucked into every page.'}</div>
         {isMobile ? <p className="journal-swipe-hint">{isTr ? 'Sayfayı çevirmek için sağa veya sola kaydır' : 'Swipe left or right to turn a page'}</p> : null}
       </section>
+
+      {bookPage === finalPage ? (
+        <section className="journal-birthday-entry">
+          <span>{isTr ? 'BİR KÜÇÜK SÜRPRİZ DAHA' : 'ONE LITTLE SURPRISE MORE'}</span>
+          <h2>{isTr ? 'Defterin sonunda sana ait bir şey daha var.' : 'There is one more thing waiting for you.'}</h2>
+          <button type="button" onClick={() => setBirthdayStep('letter')}>{isTr ? 'Son sayfayı aç' : 'Open the last page'} <i>→</i></button>
+        </section>
+      ) : null}
+
+      {birthdayStep === 'letter' ? (
+        <section className="journal-birthday-scene" aria-live="polite">
+          <span className="journal-birthday-kicker">{isTr ? 'MUSTAFA’DAN RABİA’YA' : 'FROM MUSTAFA, WITH LOVE'}</span>
+          <article className="journal-birthday-letter">
+            <span className="journal-letter-date">30 ARALIK</span>
+            <h2>{isTr ? 'Sevgili Rabia,' : 'Dear Rabia,'}</h2>
+            <p>{universe.birthdayLetter?.trim() || (isTr ? 'Buraya sana söylemek istediğim her şeyi yazacağım. Bu mektubu Studio’dan dilediğin zaman düzenleyebilirsin.' : 'Your personal letter will appear here.')}</p>
+            <strong>{isTr ? 'Sevgiyle, Mustafa' : 'With love, Mustafa'}</strong>
+          </article>
+          <button type="button" className="journal-birthday-next" onClick={() => setBirthdayStep('cake')}>{isTr ? 'Bir dilek tut' : 'Make a wish'} <i>→</i></button>
+        </section>
+      ) : null}
+
+      {birthdayStep === 'cake' ? (
+        <section className="journal-birthday-scene journal-cake-scene" aria-live="polite">
+          <span className="journal-birthday-kicker">{isTr ? 'İYİ Kİ DOĞDUN' : 'HAPPY BIRTHDAY'}</span>
+          <h2>{isTr ? 'Yeni yaşın kalbin kadar güzel olsun.' : 'May your new year be as lovely as your heart.'}</h2>
+          <p>{universe.birthdayMessage?.trim() || (isTr ? 'Dilerim birlikte daha nice güzel anı biriktiririz.' : 'Here is to many more beautiful memories together.')}</p>
+          <div className="journal-cake" role="img" aria-label={isTr ? 'Üzerinde yanan mumlar olan doğum günü pastası' : 'Birthday cake with lit candles'}>
+            <div className="journal-cake-candles"><i/><i/><i/></div>
+            <div className="journal-cake-icing"/>
+            <div className="journal-cake-body"><span>✦</span><span>✧</span><span>✦</span></div>
+            <div className="journal-cake-plate"/>
+          </div>
+          <button type="button" className="journal-birthday-next" onClick={() => setBirthdayStep('fireworks')}>{isTr ? 'Mumları üfle' : 'Blow out the candles'} <i>✧</i></button>
+        </section>
+      ) : null}
+
+      {birthdayStep === 'fireworks' ? (
+        <section className="journal-birthday-scene journal-fireworks-scene" aria-live="polite">
+          <div className="journal-fireworks" aria-hidden="true">{Array.from({length: 18}, (_, i) => <i key={i} style={{'--firework-delay': `${i * 115}ms`, '--firework-x': `${(i * 47) % 92 + 4}%`, '--firework-y': `${(i * 29) % 48 + 8}%`} as CSSProperties}/>)}</div>
+          <span className="journal-birthday-kicker">{isTr ? '30 ARALIK · BİZİM GÜNÜMÜZ' : 'DECEMBER 30 · OUR DAY'}</span>
+          <h2>{isTr ? 'İyi ki doğdun, Rabia.' : 'Happy birthday, Rabia.'}</h2>
+          <p>{isTr ? 'Daha yazılacak çok güzel sayfamız var.' : 'We still have so many beautiful pages to write.'}</p>
+          <button type="button" className="journal-birthday-next" onClick={() => setBirthdayStep(null)}>{isTr ? 'Anı defterine dön' : 'Return to the journal'} <i>↺</i></button>
+        </section>
+      ) : null}
 
       {selectedMemory ? (
         <section className="journal-modal" role="dialog" aria-modal="true" aria-labelledby="journal-memory-title">
