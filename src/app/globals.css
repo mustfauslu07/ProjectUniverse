@@ -3463,3 +3463,9 @@ img { max-width:100%; }
 @media(max-width:820px){.journal-cover-cake{width:280px;height:210px;transform:scale(.94);margin:18px auto 10px}}
 @media(max-width:480px){.journal-cover-cake{transform:scale(.82);margin:10px auto -2px}.journal-wish-cake{transform:scale(.9);transform-origin:top center;margin-bottom:-2px}}
 @media(prefers-reduced-motion:reduce){.journal-cake-candles i:before,.journal-fireworks i{animation:none;opacity:1}.journal-wish-cake.is-blown .journal-cake-candles i:before{opacity:0}}
+
+/* Birthday finale fireworks span the viewport, not the wish card. */
+.journal-fireworks-scene{overflow:visible}
+.journal-fireworks-fullscreen{position:fixed!important;inset:0!important;z-index:1000!important;width:100vw;height:100vh;overflow:hidden;pointer-events:none}
+.journal-fireworks-fullscreen i{position:absolute;display:block;width:6px;height:6px;border-radius:50%;animation:journal-firework 2.5s ease-out var(--firework-delay) both}
+.journal-wish-wait{margin:18px auto 0;color:rgba(238,227,210,.78);font:italic 18px/1.6 'Cormorant Garamond',serif}
