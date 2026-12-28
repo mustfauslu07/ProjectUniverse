@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = (Get-Location).Path
-if (-not (Test-Path -LiteralPath (Join-Path $root 'package.json')) -or -not (Test-Path -LiteralPath (Join-Path $root 'supabase\migrations\0016_allow_cosmic_feature_edits_on_published.sql'))) {
+if (-not (Test-Path -LiteralPath (Join-Path $root 'package.json')) -or -not (Test-Path -LiteralPath (Join-Path $root 'supabase\migrations\0018_memory_journal_fireworks.sql'))) {
   throw 'Proje kok dizini veya 0018 migration bulunamadi.'
 }
 
