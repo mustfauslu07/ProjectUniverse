@@ -43,6 +43,7 @@ export interface UniverseConfig {
   meetingCaption: string;
   birthdayMessage?: string;
   birthdayLetter?: string;
+  birthdayFireworksCount?: number;
   cosmicMergeMessage?: string;
   skyEventAt?: string;
   skyLocation?: string;
