@@ -3425,3 +3425,34 @@ img { max-width:100%; }
 .journal-paper-noise{z-index:0}
 @media(max-width:640px){.journal-cover-book{min-height:660px;padding:30px 28px 24px}.journal-cover-birthday{margin-top:12px}.journal-cover-birthday .journal-cake{transform:scale(.62);margin-bottom:-40px}}
 @media(prefers-reduced-motion:reduce){.journal-global-fireworks i{animation:none;opacity:.28}}
+
+
+/* Final opening-screen composition: book on the left, birthday cake as the hero on the right. */
+.journal-cover{padding:38px clamp(20px,4vw,64px) 72px}
+.journal-cover-shadow{width:min(1080px,94vw);height:66%;left:50%;top:50%;transform:translate(-50%,-45%);filter:blur(52px)}
+.journal-cover-layout{position:relative;z-index:1;width:min(1060px,100%);display:grid;grid-template-columns:minmax(340px,440px) minmax(320px,1fr);align-items:center;gap:clamp(28px,5vw,76px);margin:0 auto}
+.journal-cover-book{width:100%;min-height:570px;padding:54px 42px 34px}
+.journal-cover-book button{margin-top:auto}
+.journal-cover-birthday-panel{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:500px;padding:38px 28px;text-align:center;color:#f0dfc8;background:radial-gradient(ellipse at 50% 42%,rgba(194,146,98,.17),rgba(30,22,18,.08) 68%);border:1px solid rgba(224,190,147,.2);box-shadow:0 22px 70px rgba(0,0,0,.16);backdrop-filter:blur(2px)}
+.journal-cover-birthday-eyebrow{color:#d5b27e;font-size:9px;letter-spacing:.28em}
+.journal-cover-birthday-panel h2{margin:18px 0 0;color:#f2dfc5;font:400 clamp(38px,4.2vw,58px)/1.02 'Cormorant Garamond',serif}
+.journal-cover-cake{width:276px;height:205px;margin:24px auto 18px;transform:scale(1.08);transform-origin:center}
+.journal-cover-birthday-panel>p{max-width:340px;margin:12px auto 0;color:rgba(240,223,200,.82);font:italic 19px/1.65 'Cormorant Garamond',serif}
+.journal-cover-birthday-signature{margin-top:18px;color:#c8a77b;font:italic 17px 'Cormorant Garamond',serif}
+.journal-global-fireworks{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
+.journal-global-fireworks i{position:absolute;left:var(--firework-x);top:var(--firework-y);width:4px;height:4px;border-radius:50%;background:hsl(var(--firework-hue) 100% 88%);box-shadow:0 -19px 0 -1px hsl(var(--firework-hue) 100% 82%),13px -13px 0 -1px hsl(var(--firework-hue) 100% 82%),19px 0 0 -1px hsl(var(--firework-hue) 100% 82%),13px 13px 0 -1px hsl(var(--firework-hue) 100% 82%),0 19px 0 -1px hsl(var(--firework-hue) 100% 82%),-13px 13px 0 -1px hsl(var(--firework-hue) 100% 82%),-19px 0 0 -1px hsl(var(--firework-hue) 100% 82%),-13px -13px 0 -1px hsl(var(--firework-hue) 100% 82%),0 0 12px 3px hsl(var(--firework-hue) 95% 72% / .8),0 0 30px 8px hsl(var(--firework-hue) 95% 65% / .35);opacity:0;animation:journal-global-burst var(--firework-duration) ease-out var(--firework-delay) infinite}
+@keyframes journal-global-burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.15)}8%{opacity:1}55%{opacity:.78;transform:translate(-50%,-50%) scale(4.5)}100%{opacity:0;transform:translate(-50%,-50%) scale(5.5)}}
+.journal-header,.journal-cover,.journal-pages,.journal-birthday-entry,.journal-birthday-scene,.journal-modal{position:relative;z-index:1}
+@media(max-width:820px){
+  .journal-cover{padding:30px 18px 70px}
+  .journal-cover-layout{grid-template-columns:minmax(0,480px);justify-content:center;gap:26px}
+  .journal-cover-book{min-height:540px;padding:42px 30px 28px}
+  .journal-cover-birthday-panel{min-height:410px;padding:28px 20px}
+  .journal-cover-cake{transform:scale(.94);margin:18px auto 10px}
+}
+@media(max-width:480px){
+  .journal-cover-book{min-height:510px;padding:34px 24px 26px}
+  .journal-cover-birthday-panel h2{font-size:40px}
+  .journal-cover-cake{transform:scale(.82);margin:10px auto -2px}
+}
+@media(prefers-reduced-motion:reduce){.journal-global-fireworks i{animation:none;opacity:.3}}
