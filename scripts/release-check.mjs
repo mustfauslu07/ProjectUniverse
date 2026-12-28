@@ -71,7 +71,7 @@ check('entry sound controls are disabled before experience start', cosmicExperie
 const studioSource = readFileSync(join(root, 'src/components/studio/universe-studio.tsx'), 'utf8');
 const repositorySource = readFileSync(join(root, 'src/lib/universe/repository.ts'), 'utf8');
 check('Memory Journal fireworks are delayed two seconds after candles are blown', journalExperience.includes("setTimeout(() => setBirthdayStep('fireworks'), 2000)"));
-check('Memory Journal fireworks are portaled above the page and spread across the viewport', journalExperience.includes('createPortal(') && journalExperience.includes('journal-fireworks-fullscreen') && journalExperience.includes('0.618033988749895') && journalExperience.includes('0.7548776662466927') && !journalExperience.includes('(i * 47 + 11) % 94'));
+check('Memory Journal fireworks are portaled above the page and spread across the viewport', journalExperience.includes('createPortal(') && journalExperience.includes('journal-fireworks-fullscreen') && journalExperience.includes('0.618033988749895') && journalExperience.includes('0.4142135623730951') && !journalExperience.includes('(i * 47 + 11) % 94'));
 check('Studio exposes and persists fireworks count', studioSource.includes('Final havai fişek sayısı') && studioSource.includes('p_fireworks_count') && studioSource.includes('Math.max(8, Math.min(100'));
 check('Memory Journal fireworks count respects the database 8–100 range', journalExperience.includes('Math.max(8, Math.min(100'));
 check('Memory Journal fireworks delay is cleaned up when leaving the blown state', journalExperience.includes("if (birthdayStep !== 'blown') return;") && journalExperience.includes('return () => window.clearTimeout(timer)'));
