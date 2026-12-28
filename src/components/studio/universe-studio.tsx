@@ -1038,7 +1038,7 @@ setNoticeError(true);
               </div>
             ) : null}
           <section className="studio-section" id="memories">
-            <div className="studio-section-heading"><span>03</span><div><h3>Anılarını ekle</h3><p>Fotoğraflar, tarihler ve görünme zamanları.</p></div></div>
+            <div className="studio-section-heading"><span>03</span><div><h3>Anılarını ekle</h3><p>15–20 anı sayfası güzel bir uzunluk olur. İstediğin kadar sayfa ekleyebilir, silebilir ve sıralayabilirsin.</p></div></div>
             <div className="studio-memory-list">
               {universe.memories.slice().sort((a, b) => a.sortOrder - b.sortOrder).map((memory, index) => (
                 <article className={`studio-memory-card${draggingMemoryId === memory.id ? ' is-dragging' : ''}`} key={memory.id} draggable onDragStart={(event) => { setDraggingMemoryId(memory.id); event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', memory.id); }} onDragOver={(event) => { event.preventDefault(); event.dataTransfer.dropEffect = 'move'; }} onDrop={(event) => { event.preventDefault(); const sourceId = event.dataTransfer.getData('text/plain') || draggingMemoryId; if (sourceId) reorderMemory(sourceId, memory.id); setDraggingMemoryId(null); }} onDragEnd={() => setDraggingMemoryId(null)}>
