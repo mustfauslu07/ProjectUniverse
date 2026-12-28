@@ -3410,23 +3410,6 @@ img { max-width:100%; }
 @media(prefers-reduced-motion:reduce){.journal-cake-candles i:before,.journal-fireworks i{animation:none;opacity:1}}
 
 
-/* Birthday cover + continuous fireworks across the entire Memory Journal */
-.memory-journal{position:relative;isolation:isolate}
-.journal-global-fireworks{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none}
-.journal-global-fireworks i{position:absolute;left:var(--firework-x);top:var(--firework-y);width:4px;height:4px;border-radius:50%;background:hsl(var(--firework-hue) 100% 88%);box-shadow:0 -19px 0 -1px hsl(var(--firework-hue) 100% 82%),13px -13px 0 -1px hsl(var(--firework-hue) 100% 82%),19px 0 0 -1px hsl(var(--firework-hue) 100% 82%),13px 13px 0 -1px hsl(var(--firework-hue) 100% 82%),0 19px 0 -1px hsl(var(--firework-hue) 100% 82%),-13px 13px 0 -1px hsl(var(--firework-hue) 100% 82%),-19px 0 0 -1px hsl(var(--firework-hue) 100% 82%),-13px -13px 0 -1px hsl(var(--firework-hue) 100% 82%),0 0 12px 3px hsl(var(--firework-hue) 95% 72% / .8),0 0 30px 8px hsl(var(--firework-hue) 95% 65% / .35);opacity:0;animation:journal-global-burst var(--firework-duration) ease-out var(--firework-delay) infinite}
-@keyframes journal-global-burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.2)}8%{opacity:.95}58%{opacity:.7;transform:translate(-50%,-50%) scale(4.2)}100%{opacity:0;transform:translate(-50%,-50%) scale(5.2)}}
-.journal-cover-book{position:relative;z-index:1;min-height:700px;padding-top:38px;padding-bottom:28px}
-.journal-cover-birthday{width:min(330px,100%);margin:24px auto 12px;text-align:center}
-.journal-cover-birthday .journal-cake{transform:scale(.68);transform-origin:top center;margin:8px auto -32px}
-.journal-cover-birthday>span{display:block;color:#e8c98d;font-size:9px;letter-spacing:.24em}
-.journal-cover-birthday>p{max-width:300px;margin:9px auto 0;color:rgba(238,227,210,.7);font:italic 16px/1.45 'Cormorant Garamond',serif}
-.journal-cover-book>small{position:relative;z-index:1;display:block;margin-top:15px}
-.journal-birthday-entry,.journal-birthday-scene,.journal-header,.journal-cover,.journal-pages,.journal-modal{position:relative;z-index:1}
-.journal-paper-noise{z-index:0}
-@media(max-width:640px){.journal-cover-book{min-height:660px;padding:30px 28px 24px}.journal-cover-birthday{margin-top:12px}.journal-cover-birthday .journal-cake{transform:scale(.62);margin-bottom:-40px}}
-@media(prefers-reduced-motion:reduce){.journal-global-fireworks i{animation:none;opacity:.28}}
-
-
 /* Final opening-screen composition: book on the left, birthday cake as the hero on the right. */
 .journal-cover{padding:38px clamp(20px,4vw,64px) 72px}
 .journal-cover-shadow{width:min(1080px,94vw);height:66%;left:50%;top:50%;transform:translate(-50%,-45%);filter:blur(52px)}
