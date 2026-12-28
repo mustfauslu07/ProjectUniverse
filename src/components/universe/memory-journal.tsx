@@ -464,7 +464,18 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
               '--firework-x': `${6 + ((i * 0.618033988749895) % 1) * 88}%`,
               '--firework-y': `${8 + ((i * 0.4142135623730951) % 1) * 84}%`,
             } as CSSProperties}
-          />
+          >
+            {Array.from({ length: 14 }, (_, particle) => (
+              <b
+                key={particle}
+                style={{
+                  '--particle-angle': `${particle * (360 / 14) + (i % 4) * 5}deg`,
+                  '--particle-distance': `${28 + ((particle * 7 + i * 3) % 6) * 7}px`,
+                  '--particle-delay': `${(particle % 4) * 18}ms`,
+                } as CSSProperties}
+              />
+            ))}
+          </i>
         ))}
       </div>,
       document.body,
