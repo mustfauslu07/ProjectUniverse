@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=DM+Sans:wght@300;400;500;600&display=swap');
+
 .rabia-sky{position:fixed;inset:0;z-index:4;pointer-events:none}
 .scene-panel>*,.rabia-intro>:not(.intro-orbit,.intro-center-star){animation:rise 1s cubic-bezier(.2,.7,.2,1) backwards}
 .scene-panel>:nth-child(2),.rabia-intro>:nth-child(5){animation-delay:.15s}.scene-panel>:nth-child(3),.rabia-intro>:nth-child(6){animation-delay:.3s}
