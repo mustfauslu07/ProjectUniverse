@@ -462,7 +462,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
             style={{
               '--firework-delay': `${i * 65}ms`,
               '--firework-x': `${6 + ((i * 0.618033988749895) % 1) * 88}%`,
-              '--firework-y': `${10 + ((i * 0.7548776662466927) % 1) * 68}%`,
+              '--firework-y': `${8 + ((i * 0.4142135623730951) % 1) * 84}%`,
             } as CSSProperties}
           />
         ))}
