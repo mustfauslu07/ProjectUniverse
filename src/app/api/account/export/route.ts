@@ -19,10 +19,10 @@ export async function GET() {
 
   const { data: universes, error: universeError } = await supabase
     .from('universes')
-    .select('id, slug, public_slug, experience, locale, title, intro_eyebrow, intro_line_one, intro_line_two, enter_label, person_one_label, person_two_label, meeting_date, meeting_caption, birthday_message, birthday_letter, cosmic_merge_message, sky_event_at, sky_location, sky_latitude, sky_longitude, capsule_title, capsule_message, capsule_unlock_at, memories_label, scroll_hint, theme, comet_duration, music_enabled, music_url, music_asset_id, music_playlist, voice_message_url, voice_message_asset_id, access_mode, status, hosting_plan_code, draft_hosting_days, hosting_expires_at, published_at, release_at, opening_mode, opening_title, opening_message, welcome_message, opening_question, opening_hint, recipient_replies_enabled, recipient_reply_prompt, link_expires_at, public_link_rotated_at, created_at, updated_at')
+    .select('id, slug, public_slug, experience, locale, title, intro_eyebrow, intro_line_one, intro_line_two, enter_label, person_one_label, person_two_label, meeting_date, meeting_caption, birthday_message, birthday_letter, birthday_fireworks_count, cosmic_merge_message, sky_event_at, sky_location, sky_latitude, sky_longitude, capsule_title, capsule_message, capsule_unlock_at, memories_label, scroll_hint, theme, comet_duration, music_enabled, music_url, music_asset_id, music_playlist, voice_message_url, voice_message_asset_id, access_mode, status, hosting_plan_code, draft_hosting_days, hosting_expires_at, published_at, release_at, opening_mode, opening_title, opening_message, welcome_message, opening_question, opening_hint, recipient_replies_enabled, recipient_reply_prompt, link_expires_at, public_link_rotated_at, created_at, updated_at')
     .eq('owner_id', auth.user.id)
     .order('created_at', { ascending: true });
-  if (universeError) return NextResponse.json({ error: 'Evren verileri dışa aktarılamadı. Önce Supabase migration 0017 uygulanmalı.' }, { status: 500, headers: noStore });
+  if (universeError) return NextResponse.json({ error: 'Evren verileri dışa aktarılamadı. Önce Supabase migration 0018 uygulanmalı.' }, { status: 500, headers: noStore });
 
   const universeIds = (universes ?? []).map((item) => item.id);
   let memories: unknown[] = [];
