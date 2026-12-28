@@ -19,6 +19,7 @@ type PublicUniversePayload = {
   meeting_caption: string;
   birthday_message: string;
   birthday_letter: string;
+  birthday_fireworks_count?: number;
   cosmic_merge_message: string;
   sky_event_at: string | null;
   sky_location: string;
@@ -156,6 +157,7 @@ export async function getUniverseBySlug(slug: string, accessToken?: string, open
     meetingCaption: record.meeting_caption,
     birthdayMessage: record.birthday_message ?? '',
     birthdayLetter: record.birthday_letter ?? '',
+    birthdayFireworksCount: Number(record.birthday_fireworks_count ?? 32),
     cosmicMergeMessage: record.cosmic_merge_message ?? '',
     skyEventAt: record.sky_event_at ?? undefined,
     skyLocation: record.sky_location ?? '',
