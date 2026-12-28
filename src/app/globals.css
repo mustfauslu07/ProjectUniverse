@@ -3466,6 +3466,6 @@ img { max-width:100%; }
 
 /* Birthday finale fireworks span the viewport, not the wish card. */
 .journal-fireworks-scene{overflow:visible}
-.journal-fireworks-fullscreen{position:fixed!important;inset:0!important;z-index:1000!important;width:100vw;height:100vh;overflow:hidden;pointer-events:none}
+.journal-fireworks-fullscreen{position:fixed!important;inset:0!important;z-index:10000!important;width:100vw;height:100vh;height:100dvh;overflow:hidden;pointer-events:none;contain:layout paint}
 .journal-fireworks-fullscreen i{position:absolute;display:block;width:6px;height:6px;border-radius:50%;animation:journal-firework 2.5s ease-out var(--firework-delay) both}
 .journal-wish-wait{margin:18px auto 0;color:rgba(238,227,210,.78);font:italic 18px/1.6 'Cormorant Garamond',serif}
