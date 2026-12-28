@@ -1,83 +1,174 @@
 "use client";
+
 import { useEffect, useRef } from "react";
 
-type P = { x: number; y: number; vx: number; vy: number; life: number; c: string; r: number; g: number };
-const colors = ["#e7c98c", "#f3b6c2", "#fff1d6", "#b9c4f0"];
-const pick = () => colors[Math.floor(Math.random() * colors.length)];
+type Particle = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  color: string;
+  radius: number;
+  gravity: number;
+};
+
+type Rocket = {
+  x: number;
+  y: number;
+  targetY: number;
+  heart: boolean;
+  wait: number;
+};
+
+const colors = ["#e7c98c", "#f0b9c3", "#fff1d6", "#c3c9e8"];
+const pickColor = () => colors[Math.floor(Math.random() * colors.length)];
 
 export default function Sky({ show }: { show: number }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  const parts = useRef<P[]>([]);
-  const rockets = useRef<{ x: number; y: number; ty: number; heart: boolean; wait: number }[]>([]);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const cv = ref.current!;
-    const g = cv.getContext("2d")!;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const size = () => { cv.width = innerWidth; cv.height = innerHeight; };
-    size();
-    const add = (p: P) => parts.current.push(p);
+    if (!show || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return;
+
+    let width = 0;
+    let height = 0;
+    let frameId = 0;
+    let frame = 0;
+    const particles: Particle[] = [];
+    const rockets: Rocket[] = [];
+
+    const resize = () => {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+    };
+
+    const addParticle = (particle: Particle) => particles.push(particle);
+
     const explode = (x: number, y: number, heart: boolean) => {
-      const c = heart ? "#f3a9b8" : pick();
-      const n = heart ? 90 : 70;
-      const s = Math.min(innerWidth, 700) / 700;
-      for (let i = 0; i < n; i++) {
-        const a = (i / n) * Math.PI * 2;
-        let vx: number, vy: number;
-        if (heart) {
-          vx = 16 * Math.sin(a) ** 3 * 0.24 * s;
-          vy = -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) * 0.24 * s;
-        } else {
-          const v = (1 + Math.random() * 4) * s;
-          vx = Math.cos(a) * v; vy = Math.sin(a) * v;
-        }
-        add({ x, y, vx, vy, life: 1, c, r: heart ? 2.2 : 1.7, g: heart ? 0.008 : 0.035 });
-      }
-    };
-    const tap = (e: PointerEvent) => {
-      for (let i = 0; i < 9; i++)
-        add({ x: e.clientX, y: e.clientY, vx: Math.random() * 3 - 1.5, vy: Math.random() * 3 - 1.8, life: 0.7, c: pick(), r: 1.5, g: 0.03 });
-    };
-    let frame = 0, id = 0;
-    const loop = () => {
-      frame++;
-      g.clearRect(0, 0, cv.width, cv.height);
-      // ara sıra kayan yıldız
-      if (frame % 420 === 90) {
-        const x = Math.random() * cv.width, y = Math.random() * cv.height * 0.35;
-        for (let i = 0; i < 22; i++) add({ x: x - i * 4, y: y - i * 2, vx: 7, vy: 3.5, life: 0.8 - i * 0.03, c: "#fff1d6", r: 1.3, g: 0 });
-      }
-      rockets.current = rockets.current.filter((k) => {
-        if (k.wait-- > 0) return true;
-        k.y -= 9;
-        add({ x: k.x, y: k.y, vx: 0, vy: 0.4, life: 0.45, c: "#e7c98c", r: 1.4, g: 0 });
-        if (k.y > k.ty) return true;
-        explode(k.x, k.y, k.heart);
-        return false;
-      });
-      parts.current = parts.current.filter((p) => {
-        p.x += p.vx; p.y += p.vy; p.vy += p.g; p.vx *= 0.975; if (p.g) p.vy *= 0.975; p.life -= 0.011;
-        if (p.life <= 0) return false;
-        g.globalAlpha = Math.min(1, p.life);
-        g.fillStyle = p.c;
-        g.beginPath(); g.arc(p.x, p.y, p.r, 0, 7); g.fill();
-        return true;
-      });
-      id = requestAnimationFrame(loop);
-    };
-    loop();
-    addEventListener("resize", size);
-    addEventListener("pointerdown", tap);
-    return () => { cancelAnimationFrame(id); removeEventListener("resize", size); removeEventListener("pointerdown", tap); };
-  }, []);
+      const color = heart ? "#efb3bf" : pickColor();
+      const count = heart ? 76 : 54;
+      const scale = Math.min(width, 760) / 760;
 
-  useEffect(() => {
-    if (!show) return;
-    const w = innerWidth, h = innerHeight;
-    for (let i = 0; i < 9; i++)
-      rockets.current.push({ x: w * (0.15 + Math.random() * 0.7), y: h, ty: h * (0.12 + Math.random() * 0.3), heart: false, wait: i * 24 });
-    rockets.current.push({ x: w / 2, y: h, ty: h * 0.26, heart: true, wait: 240 });
+      for (let i = 0; i < count; i += 1) {
+        const angle = (i / count) * Math.PI * 2;
+        let vx: number;
+        let vy: number;
+
+        if (heart) {
+          vx = 16 * Math.sin(angle) ** 3 * 0.13 * scale;
+          vy = -(13 * Math.cos(angle) - 5 * Math.cos(2 * angle) - 2 * Math.cos(3 * angle) - Math.cos(4 * angle)) * 0.13 * scale;
+        } else {
+          const speed = (0.8 + Math.random() * 2.1) * scale;
+          vx = Math.cos(angle) * speed;
+          vy = Math.sin(angle) * speed;
+        }
+
+        addParticle({
+          x,
+          y,
+          vx,
+          vy,
+          life: 1,
+          color,
+          radius: heart ? 1.8 : 1.45,
+          gravity: heart ? 0.012 : 0.016,
+        });
+      }
+    };
+
+    resize();
+
+    // A few deliberate launches read more like distant fireworks than a particle preset.
+    for (let index = 0; index < 5; index += 1) {
+      rockets.push({
+        x: width * (0.16 + Math.random() * 0.68),
+        y: height + 8,
+        targetY: height * (0.16 + Math.random() * 0.27),
+        heart: false,
+        wait: index * 76,
+      });
+    }
+    rockets.push({
+      x: width * 0.5,
+      y: height + 8,
+      targetY: height * 0.29,
+      heart: true,
+      wait: 520,
+    });
+
+    const draw = () => {
+      frame += 1;
+      context.clearRect(0, 0, width, height);
+
+      for (let index = rockets.length - 1; index >= 0; index -= 1) {
+        const rocket = rockets[index];
+        if (rocket.wait > 0) {
+          rocket.wait -= 1;
+          continue;
+        }
+
+        rocket.y -= 4.4;
+        addParticle({
+          x: rocket.x,
+          y: rocket.y + 8,
+          vx: (Math.random() - 0.5) * 0.25,
+          vy: 0.7 + Math.random() * 0.3,
+          life: 0.34,
+          color: "#e7c98c",
+          radius: 1,
+          gravity: 0.008,
+        });
+
+        if (rocket.y <= rocket.targetY) {
+          explode(rocket.x, rocket.y, rocket.heart);
+          rockets.splice(index, 1);
+        }
+      }
+
+      for (let index = particles.length - 1; index >= 0; index -= 1) {
+        const particle = particles[index];
+        particle.x += particle.vx;
+        particle.y += particle.vy;
+        particle.vy += particle.gravity;
+        particle.vx *= 0.987;
+        particle.vy *= 0.987;
+        particle.life -= 0.0065;
+
+        if (particle.life <= 0) {
+          particles.splice(index, 1);
+          continue;
+        }
+
+        context.globalAlpha = Math.min(1, particle.life);
+        context.fillStyle = particle.color;
+        context.beginPath();
+        context.arc(particle.x, particle.y, particle.radius, 0, Math.PI * 2);
+        context.fill();
+      }
+      context.globalAlpha = 1;
+
+      if (rockets.length || particles.length) frameId = window.requestAnimationFrame(draw);
+    };
+
+    frameId = window.requestAnimationFrame(draw);
+    window.addEventListener("resize", resize);
+
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener("resize", resize);
+      context.clearRect(0, 0, width, height);
+    };
   }, [show]);
 
-  return <canvas ref={ref} className="rabia-sky" aria-hidden="true" />;
+  return <canvas ref={canvasRef} className="rabia-sky" aria-hidden="true" />;
 }
