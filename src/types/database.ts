@@ -18,7 +18,7 @@ export type Database = {
         {
           id: string; owner_id: string; slug: string; public_slug: string | null; experience: 'cosmic-timeline' | 'cinematic-story' | 'memory-journal' | 'birthday-page'; locale: 'tr' | 'en'; title: string;
           intro_eyebrow: string; intro_line_one: string; intro_line_two: string; enter_label: string;
-          person_one_label: string; person_two_label: string; meeting_date: string; meeting_caption: string; birthday_message: string; birthday_letter: string;
+          person_one_label: string; person_two_label: string; meeting_date: string; meeting_caption: string; birthday_message: string; birthday_letter: string; birthday_fireworks_count: number;
           cosmic_merge_message: string; sky_event_at: string | null; sky_location: string;
           sky_latitude: number | null; sky_longitude: number | null; capsule_title: string;
           capsule_message: string; capsule_unlock_at: string | null;
@@ -35,7 +35,7 @@ export type Database = {
         {
           id?: string; owner_id: string; slug: string; public_slug?: string | null; experience?: 'cosmic-timeline' | 'cinematic-story' | 'memory-journal' | 'birthday-page'; locale?: 'tr' | 'en'; title: string;
           intro_eyebrow?: string; intro_line_one?: string; intro_line_two?: string; enter_label?: string;
-          person_one_label?: string; person_two_label?: string; meeting_date?: string; meeting_caption?: string; birthday_message?: string; birthday_letter?: string;
+          person_one_label?: string; person_two_label?: string; meeting_date?: string; meeting_caption?: string; birthday_message?: string; birthday_letter?: string; birthday_fireworks_count?: number;
           cosmic_merge_message?: string; sky_event_at?: string | null; sky_location?: string;
           sky_latitude?: number | null; sky_longitude?: number | null; capsule_title?: string;
           capsule_message?: string; capsule_unlock_at?: string | null;
