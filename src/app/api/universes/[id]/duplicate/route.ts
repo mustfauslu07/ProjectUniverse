@@ -61,6 +61,14 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   let admin: ReturnType<typeof createAdminSupabaseClient> | null = null;
   const createdStoragePaths: string[] = [];
   try {
+    const { error: birthdayError } = await supabase.rpc('save_birthday_content', {
+      p_universe_id: newId,
+      p_message: original.birthday_message ?? '',
+      p_letter: original.birthday_letter ?? '',
+      p_fireworks_count: original.birthday_fireworks_count ?? 32,
+    });
+    if (birthdayError) throw birthdayError;
+
     admin = createAdminSupabaseClient();
     const oldAssetIds = [...new Set([...(memories ?? []).map((memory) => memory.photo_asset_id).filter(Boolean), original.music_asset_id, original.voice_message_asset_id].filter(Boolean))] as string[];
     const assetMap = new Map<string, string>();
