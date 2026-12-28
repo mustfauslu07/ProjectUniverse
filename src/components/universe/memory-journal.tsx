@@ -304,24 +304,28 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
 
       <section className={`journal-cover ${opened ? 'is-opened' : ''}`}>
         <div className="journal-cover-shadow" aria-hidden="true" />
-        <div className="journal-cover-book">
-          <span className="journal-cover-small">{universe.introEyebrow}</span>
-          <div className="journal-cover-rule" />
-          <h1>{universe.introLineOne}<br /><em>{universe.introLineTwo}</em></h1>
-          <div className="journal-cover-ornament" aria-hidden="true">✧</div>
-          <p>{universe.meetingDate} · {universe.meetingCaption}</p>
-          <div className="journal-cover-birthday">
-            <div className="journal-cake" role="img" aria-label={isTr ? 'Yanan mumlarıyla doğum günü pastası' : 'Birthday cake with lit candles'}>
+        <div className="journal-cover-layout">
+          <div className="journal-cover-book">
+            <span className="journal-cover-small">{universe.introEyebrow}</span>
+            <div className="journal-cover-rule" />
+            <h1>{universe.introLineOne}<br /><em>{universe.introLineTwo}</em></h1>
+            <div className="journal-cover-ornament" aria-hidden="true">✧</div>
+            <p>{universe.meetingDate} · {universe.meetingCaption}</p>
+            <button type="button" onClick={openJournal}>{isTr ? 'Defteri aç' : 'Open the journal'} <span>→</span></button>
+            <small>{isTr ? 'SİZE ÖZEL HAZIRLANDI' : 'MADE JUST FOR YOU'}</small>
+          </div>
+          <aside className="journal-cover-birthday-panel" aria-label={isTr ? 'Doğum günü kutlaması' : 'Birthday celebration'}>
+            <span className="journal-cover-birthday-eyebrow">{isTr ? '30 ARALIK · SENİN GÜNÜN' : 'DECEMBER 30 · YOUR DAY'}</span>
+            <h2>{isTr ? 'İyi ki doğdun, Rabia.' : 'Happy birthday, Rabia.'}</h2>
+            <div className="journal-cake journal-cover-cake" role="img" aria-label={isTr ? 'Üzerinde yanan üç mum olan doğum günü pastası' : 'Birthday cake with three lit candles'}>
               <div className="journal-cake-candles"><i/><i/><i/></div>
               <div className="journal-cake-icing"/>
               <div className="journal-cake-body"><span>✦</span><span>✧</span><span>✦</span></div>
               <div className="journal-cake-plate"/>
             </div>
-            <span>{isTr ? 'İYİ Kİ DOĞDUN RABİA' : 'HAPPY BIRTHDAY RABIA'}</span>
             <p>{universe.birthdayMessage?.trim() || (isTr ? 'Dilerim birlikte daha nice güzel anı biriktiririz.' : 'Here is to many more beautiful memories together.')}</p>
-          </div>
-          <button type="button" onClick={openJournal}>{isTr ? 'Defteri aç' : 'Open the journal'} <span>→</span></button>
-          <small>{isTr ? 'SİZE ÖZEL HAZIRLANDI' : 'MADE JUST FOR YOU'}</small>
+            <span className="journal-cover-birthday-signature">{isTr ? '— Mustafa' : '— Mustafa'}</span>
+          </aside>
         </div>
       </section>
 
