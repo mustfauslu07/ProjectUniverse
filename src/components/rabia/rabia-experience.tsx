@@ -6,7 +6,7 @@ import "./effects.css";
 
 type Scene = "intro" | "story" | "memories" | "letter" | "final";
 
-const stars = Array.from({ length: 54 }, (_, index) => ({
+const stars = Array.from({ length: 28 }, (_, index) => ({
   left: (index * 37 + 11) % 100,
   top: (index * 61 + 7) % 100,
   delay: (index % 9) * -0.7,
@@ -16,7 +16,7 @@ const stars = Array.from({ length: 54 }, (_, index) => ({
 type Memory = { date: string; title: string; note: string; photo: string };
 const defaults = {
   "topNote": "MUSTAFA'DAN RABİA'YA · 30 ARALIK",
-  "lead": "Senin yanın, Rabia.",
+  "lead": "Bugün senin günün. Bu tarih, bizim hikâyemizin de başlangıcı.",
   "bdayNote": "İyi ki doğdun.",
   "annivNote": "İyi ki yollarımız kesişmiş.",
   "storyLead": "Takvimde aynı güne sığan iki güzel şey var: senin dünyaya gelişin ve bizim hikâyemizin başlaması.",
@@ -130,9 +130,6 @@ export default function RabiaExperience({ saved, edit }: { saved: Partial<Conten
       </div>}
 
       <Sky show={celebrate} />
-      <div className="petals" aria-hidden="true">
-        {[6, 18, 33, 52, 67, 81, 92].map((x, i) => <i key={x} style={{ left: `${x}%`, animationDelay: `${i * -2.3}s` }} />)}
-      </div>
 
       <header className="rabia-topbar">
         <a className="rabia-mark" href="/"><span>✦</span> PROJECT UNIVERSE</a>
@@ -141,10 +138,9 @@ export default function RabiaExperience({ saved, edit }: { saved: Partial<Conten
 
       {scene === "intro" && (
         <section className="rabia-intro">
-          <div className="intro-orbit orbit-a" /><div className="intro-orbit orbit-b" />
-          <div className="intro-center-star">✦</div>
+          <div className="intro-orbit orbit-a" />
           <p className="rabia-eyebrow">BİR TARİH, İKİ GÜZEL SEBEP</p>
-          <h1>Bu evrende<br /><em>en güzel yerim</em></h1>
+          <h1>Bir tarih.<br /><em>İki güzel başlangıç.</em></h1>
           <p className="rabia-lead">{t("lead")}</p>
           <div className="intro-date">30 <span>ARALIK</span></div>
           <p className="intro-footnote">{left}</p>
@@ -240,7 +236,7 @@ export default function RabiaExperience({ saved, edit }: { saved: Partial<Conten
         </nav>
       )}
 
-      <footer className="rabia-footer">BİR EVREN DOLUSU SEVGİYLE <span>✦</span></footer>
+      <footer className="rabia-footer">MUSTAFA’DAN RABİA’YA · 30 ARALIK</footer>
 
       <style jsx global>{`
         .edit-bar{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);z-index:20;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;width:max-content;max-width:94vw;padding:10px 14px;background:#211d30;border:1px solid #e7c98c;font-size:12px}.edit-bar input,.edit-bar button{padding:8px;font:inherit}.edit-bar a{color:#e7c98c}
