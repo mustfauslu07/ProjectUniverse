@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
 
 export default function HomePage() {
-  redirect('/u/demo-journal');
+  redirect('/seni-cok-seviyorum');
 }
