@@ -66,7 +66,7 @@ DECLARE
   v_replacement text := v_anchor || E'\n    ''birthday_fireworks_count'', u.birthday_fireworks_count,';
   v_signatures text[] := ARRAY[
     'public.get_unlisted_universe_by_slug(text)',
-    'public.get_universe_by_slug(text,text)'
+    'public.get_universe_by_slug(text,text,text)'
   ];
 BEGIN
   FOREACH v_signature IN ARRAY v_signatures LOOP
