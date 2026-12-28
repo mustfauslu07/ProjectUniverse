@@ -313,6 +313,7 @@ export function UniverseStudio() {
             meetingCaption: row.meeting_caption,
             birthdayMessage: row.birthday_message ?? '',
             birthdayLetter: row.birthday_letter ?? '',
+            birthdayFireworksCount: Number(row.birthday_fireworks_count ?? 32),
             cosmicMergeMessage: row.cosmic_merge_message ?? '',
             skyEventAt: formatLocalDateTimeInput(row.sky_event_at),
             skyLocation: row.sky_location ?? '',
@@ -645,11 +646,12 @@ export function UniverseStudio() {
       if (saveError) throw saveError;
       if (typeof savedId !== 'string') throw new Error('Bulut kaydı tamamlandı ancak evren kimliği alınamadı.');
 
-      if (universe.experience === 'birthday-page' || universe.birthdayMessage || universe.birthdayLetter) {
+      if (universe.experience === 'birthday-page' || universe.experience === 'memory-journal' || universe.birthdayMessage || universe.birthdayLetter) {
         const { error: birthdayContentError } = await supabase.rpc('save_birthday_content', {
           p_universe_id: savedId,
           p_message: universe.birthdayMessage ?? '',
           p_letter: universe.birthdayLetter ?? '',
+          p_fireworks_count: Math.max(8, Math.min(100, Math.round(universe.birthdayFireworksCount ?? 32))),
         });
         if (birthdayContentError) throw birthdayContentError;
       }
@@ -1000,6 +1002,9 @@ setNoticeError(true);
                   <div className="studio-birthday-copy-note"><strong>Doğum günü metinleri</strong><span>Açılış mesajını ve mektubu buradan kişiselleştir. Değişiklikler önizlemede görünür ve buluta kaydedilir.</span></div>
                   <label className="studio-field studio-field-wide"><span>Açılışta görünecek özel mesaj</span><textarea rows={4} maxLength={420} value={universe.birthdayMessage ?? ''} onChange={(event) => updateUniverse('birthdayMessage', event.target.value)} /><small>En fazla 420 karakter.</small></label>
                   <label className="studio-field studio-field-wide"><span>Açılabilir doğum günü mektubu</span><textarea rows={6} maxLength={1800} value={universe.birthdayLetter ?? ''} onChange={(event) => updateUniverse('birthdayLetter', event.target.value)} /><small>En fazla 1800 karakter. Mektup, ziyaretçi tarafından açıldığında gösterilir.</small></label>
+                  {universe.experience === 'memory-journal' ? (
+                    <label className="studio-field"><span>Final havai fişek sayısı</span><input type="number" min={8} max={100} step={1} value={universe.birthdayFireworksCount ?? 32} onChange={(event) => updateUniverse('birthdayFireworksCount', Math.max(8, Math.min(100, Number(event.target.value) || 8)))} /><small>8–100 arası. Mumları üfledikten 2 saniye sonra tüm ekranda patlar.</small></label>
+                  ) : null}
                 </>
               ) : null}
             </div>
