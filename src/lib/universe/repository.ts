@@ -121,10 +121,10 @@ export async function getUniverseTeaserBySlug(slug: string, accessToken?: string
  * are returned only when the caller supplies a valid, unexpired access token.
  */
 export async function getUniverseBySlug(slug: string, accessToken?: string, openingToken?: string): Promise<UniverseConfig | null> {
-  if (Object.prototype.hasOwnProperty.call(demoUniverses, slug)) return demoUniverses[slug];
+  const demoFallback = demoUniverses[slug] ?? null;
 
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) {
-    return null;
+    return slug === 'demo-journal' ? null : demoFallback;
   }
 
   const supabase = await createServerSupabaseClient();
