@@ -3473,7 +3473,7 @@ img { max-width:100%; }
 
 /* Softer, individually animated sparks instead of rigid star-shaped bursts. */
 .journal-fireworks-fullscreen>i{
-  width:0;height:0;background:transparent;box-shadow:none;animation:none;
+  width:0;height:0;background:transparent;box-shadow:none;animation:none;opacity:1;
 }
 .journal-fireworks-fullscreen>i::before{
   content:"";position:absolute;left:0;top:0;width:5px;height:5px;border-radius:50%;
