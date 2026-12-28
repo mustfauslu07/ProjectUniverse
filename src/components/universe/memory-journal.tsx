@@ -310,7 +310,6 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
           <h1>{universe.introLineOne}<br /><em>{universe.introLineTwo}</em></h1>
           <div className="journal-cover-ornament" aria-hidden="true">✧</div>
           <p>{universe.meetingDate} · {universe.meetingCaption}</p>
-          <button type="button" onClick={openJournal}>{isTr ? 'Defteri aç' : 'Open the journal'} <span>→</span></button>
           <div className="journal-cover-birthday">
             <div className="journal-cake" role="img" aria-label={isTr ? 'Yanan mumlarıyla doğum günü pastası' : 'Birthday cake with lit candles'}>
               <div className="journal-cake-candles"><i/><i/><i/></div>
@@ -321,6 +320,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
             <span>{isTr ? 'İYİ Kİ DOĞDUN RABİA' : 'HAPPY BIRTHDAY RABIA'}</span>
             <p>{universe.birthdayMessage?.trim() || (isTr ? 'Dilerim birlikte daha nice güzel anı biriktiririz.' : 'Here is to many more beautiful memories together.')}</p>
           </div>
+          <button type="button" onClick={openJournal}>{isTr ? 'Defteri aç' : 'Open the journal'} <span>→</span></button>
           <small>{isTr ? 'SİZE ÖZEL HAZIRLANDI' : 'MADE JUST FOR YOU'}</small>
         </div>
       </section>
