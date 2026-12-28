@@ -96,3 +96,148 @@
   }
   .rabia-page * { scroll-behavior: auto !important; }
 }
+
+
+/* A more tactile, editorial rhythm: dark opening, warm paper for the memories. */
+.rabia-intro {
+  isolation: isolate;
+}
+.rabia-intro::before {
+  content: "30";
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -55%);
+  color: rgba(231, 201, 140, .035);
+  font: 300 clamp(250px, 42vw, 520px)/.8 "Cormorant Garamond", Georgia, serif;
+  letter-spacing: -.08em;
+  pointer-events: none;
+}
+.rabia-intro h1 {
+  max-width: 850px;
+  font-size: clamp(62px, 9.4vw, 116px);
+  line-height: .91;
+}
+.rabia-intro .rabia-lead {
+  max-width: 420px;
+  font-size: 14px;
+}
+.intro-date {
+  margin-top: 25px;
+}
+.intro-reasons {
+  margin-top: 24px;
+  margin-bottom: 30px;
+}
+.memory-book {
+  background: #e9dfce;
+  border: 1px solid rgba(239, 225, 204, .72);
+  padding: 18px;
+  gap: 24px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, .28);
+}
+.memory-photo-placeholder {
+  border: 1px solid rgba(76, 57, 43, .2);
+  min-height: 350px;
+}
+.memory-copy {
+  color: #3d332d;
+  padding: 34px 22px 22px 0;
+}
+.memory-date {
+  color: #8c6d4e;
+}
+.memory-copy h2 {
+  color: #332a25;
+  font-size: clamp(31px, 3.5vw, 40px);
+}
+.memory-copy p {
+  color: #6e6258;
+  font: 400 13px/1.9 "DM Sans", sans-serif;
+}
+.memory-controls button {
+  border-color: rgba(92, 69, 49, .35);
+  color: #604a38;
+}
+.memory-controls span {
+  color: #887969;
+}
+.memory-dots button {
+  background: #817365;
+}
+.memory-dots button.active {
+  background: #d8b67b;
+  box-shadow: 0 0 0 3px rgba(216, 182, 123, .18);
+}
+.cake {
+  position: relative;
+  gap: 0;
+  padding: 30px 18px 0;
+  min-width: 230px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.cake .flame {
+  width: 10px;
+  height: 18px;
+  margin-bottom: 2px;
+  box-shadow: 0 0 15px 5px rgba(255, 190, 90, .22);
+  animation-duration: 1.05s;
+}
+.cake .wick {
+  width: 3px;
+  height: 18px;
+  background: linear-gradient(#6c4c3b, #3c2b27);
+}
+.cake .tier {
+  position: relative;
+  height: 35px;
+  background: linear-gradient(180deg, #f4e6d2 0 18%, #d5a5a0 19% 29%, #f0dfc8 30% 100%);
+  border: 1px solid rgba(107, 74, 59, .2);
+  box-shadow: inset 0 -5px 9px rgba(103, 69, 53, .09);
+}
+.cake .tier::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 0;
+  right: 0;
+  height: 7px;
+  border-radius: 50%;
+  background: #f7ead9;
+}
+.cake .tier.wide {
+  height: 39px;
+  margin-top: -1px;
+  background: linear-gradient(180deg, #f3e3ce 0 18%, #c98e91 19% 29%, #e9d4bb 30% 100%);
+}
+.cake .plate {
+  height: 3px;
+  margin: 0 0 16px;
+  background: #c9aa78;
+}
+.cake:not(.out):hover .flame {
+  filter: brightness(1.08);
+}
+.cake:focus-visible,
+.rabia-button:focus-visible,
+.memory-controls button:focus-visible,
+.replay-link:focus-visible {
+  outline: 2px solid #f0d5a0;
+  outline-offset: 4px;
+}
+.final-heart {
+  text-shadow: 0 0 22px rgba(231, 201, 140, .22);
+}
+.rabia-footer {
+  padding-top: 18px;
+  letter-spacing: .18em;
+}
+@media (max-width: 700px) {
+  .rabia-intro::before { font-size: 70vw; }
+  .memory-book { padding: 12px; background: #e9dfce; }
+  .memory-photo-placeholder { min-height: 245px; }
+  .memory-copy { padding: 18px 12px 15px; }
+  .cake { min-width: 210px; }
+}
