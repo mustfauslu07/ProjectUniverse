@@ -3380,3 +3380,31 @@ img { max-width:100%; }
 @keyframes rb-galaxy-pullback{from{opacity:0;transform:scale(1.13);filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
 @keyframes rb-galaxy-ring{from{opacity:0;transform:scale(1.35)}to{opacity:1;transform:scale(1)}}
 .rb-finale>*{z-index:1}
+
+
+/* Memory Journal — restrained birthday ending */
+.journal-birthday-entry,.journal-birthday-scene{position:relative;width:min(760px,calc(100% - 36px));margin:64px auto 110px;text-align:center;color:#eee3d2}
+.journal-birthday-entry>span,.journal-birthday-kicker{color:#b99a6b;font-size:9px;letter-spacing:.28em}
+.journal-birthday-entry h2,.journal-birthday-scene h2{margin:18px auto 24px;font:400 clamp(34px,5vw,58px)/1.08 'Cormorant Garamond',serif}
+.journal-birthday-entry button,.journal-birthday-next{border:1px solid rgba(213,175,132,.55);background:rgba(213,175,132,.08);color:#ead7b8;padding:14px 22px;font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+.journal-birthday-entry button i,.journal-birthday-next i{margin-left:16px;font-style:normal}
+.journal-birthday-letter{max-width:650px;margin:28px auto 25px;padding:clamp(28px,5vw,58px);text-align:left;background:linear-gradient(145deg,#f3eadb,#e5d7c3);color:#594333;box-shadow:0 24px 80px rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.55)}
+.journal-letter-date{font-size:9px;letter-spacing:.2em;color:#947656}
+.journal-birthday-letter h2{margin:24px 0 18px;font:italic 400 34px 'Cormorant Garamond',serif}
+.journal-birthday-letter p{white-space:pre-wrap;font:400 17px/1.9 'Cormorant Garamond',serif}
+.journal-birthday-letter strong{display:block;margin-top:28px;font:italic 500 18px 'Cormorant Garamond',serif}
+.journal-cake-scene>p,.journal-fireworks-scene>p{max-width:520px;margin:0 auto;color:rgba(238,227,210,.72);font:400 18px/1.7 'Cormorant Garamond',serif}
+.journal-cake{position:relative;width:230px;height:170px;margin:36px auto 28px}
+.journal-cake-body{position:absolute;left:20px;right:20px;bottom:20px;height:82px;border-radius:9px 9px 18px 18px;background:linear-gradient(90deg,#b77c69,#e5b9a1 48%,#b77c69);box-shadow:inset 0 -12px rgba(105,55,47,.12),0 15px 28px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:space-evenly;color:#fff0df;font-size:16px}
+.journal-cake-icing{position:absolute;z-index:1;left:20px;right:20px;bottom:85px;height:22px;border-radius:50% 50% 8px 8px;background:#f4dfc9;box-shadow:0 5px 0 #d8a58f}
+.journal-cake-plate{position:absolute;bottom:8px;left:0;right:0;height:14px;border-radius:50%;background:linear-gradient(#f1e2ce,#bda58d);box-shadow:0 8px 18px rgba(0,0,0,.25)}
+.journal-cake-candles{position:absolute;z-index:2;left:50%;bottom:105px;display:flex;gap:22px;transform:translateX(-50%)}
+.journal-cake-candles i{position:relative;width:7px;height:35px;border-radius:2px;background:repeating-linear-gradient(135deg,#f5dfbd 0 5px,#bd8b70 5px 9px)}
+.journal-cake-candles i:before{content:'';position:absolute;left:1px;top:-13px;width:5px;height:10px;border-radius:60% 40% 60% 40%;background:#ffd98a;box-shadow:0 0 14px 5px rgba(255,193,103,.4);animation:journal-flame .8s ease-in-out infinite alternate}
+@keyframes journal-flame{to{transform:scale(.82) translateY(2px);opacity:.78}}
+.journal-fireworks-scene{min-height:420px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}
+.journal-fireworks{position:absolute;inset:0;pointer-events:none}
+.journal-fireworks i{position:absolute;left:var(--firework-x);top:var(--firework-y);width:5px;height:5px;border-radius:50%;background:#f4d79d;box-shadow:0 0 9px 3px rgba(244,215,157,.6);opacity:0;animation:journal-firework 1.8s ease-out var(--firework-delay) both}
+@keyframes journal-firework{0%{opacity:0;transform:scale(.2)}18%{opacity:1}100%{opacity:0;transform:scale(5) translateY(-35px)}}
+.journal-fireworks-scene h2,.journal-fireworks-scene p,.journal-fireworks-scene button,.journal-fireworks-scene>.journal-birthday-kicker{position:relative;z-index:1}
+@media(prefers-reduced-motion:reduce){.journal-cake-candles i:before,.journal-fireworks i{animation:none;opacity:1}}
