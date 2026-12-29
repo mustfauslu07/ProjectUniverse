@@ -12,6 +12,7 @@ type UniverseRow = {
   locale: 'tr' | 'en'; status: 'draft' | 'published' | 'archived';
   access_mode: 'unlisted' | 'password'; hosting_expires_at: string | null;
   release_at: string | null; link_expires_at: string | null; updated_at: string;
+  last_visited_at: string | null;
 };
 
 export default async function DashboardPage() {
@@ -40,7 +41,7 @@ export default async function DashboardPage() {
   let universes: UniverseRow[] = [];
   let universeError = expanded.error;
   if (!expanded.error) {
-    universes = (expanded.data ?? []) as UniverseRow[];
+    universes = (expanded.data ?? []).map((row) => ({ ...row, last_visited_at: null })) as UniverseRow[];
   } else {
     // Keep the dashboard useful on installations that have not applied V2.1 migration yet.
     const fallback = await supabase.from('universes')
@@ -48,8 +49,23 @@ export default async function DashboardPage() {
       .eq('owner_id', user.id).order('updated_at', { ascending: false });
     universeError = fallback.error;
     if (!fallback.error) {
-      universes = (fallback.data ?? []).map((row) => ({ ...row, release_at: null, link_expires_at: null })) as UniverseRow[];
+      universes = (fallback.data ?? []).map((row) => ({ ...row, release_at: null, link_expires_at: null, last_visited_at: null })) as UniverseRow[];
       featureWarning = 'Zamanlanmış hediyeler, arşiv ve alıcı yanıtları için Supabase migration 0017 henüz uygulanmamış.';
+    }
+  }
+
+  if (universes.length) {
+    const { data: visitRows, error: visitError } = await supabase.from('universe_visits')
+      .select('universe_id, visited_at')
+      .eq('owner_id', user.id)
+      .order('visited_at', { ascending: false })
+      .limit(1000);
+    if (!visitError) {
+      const latestVisitByUniverse = new Map<string, string>();
+      for (const visit of visitRows ?? []) {
+        if (!latestVisitByUniverse.has(visit.universe_id)) latestVisitByUniverse.set(visit.universe_id, visit.visited_at);
+      }
+      universes = universes.map((item) => ({ ...item, last_visited_at: latestVisitByUniverse.get(item.id) ?? null }));
     }
   }
 

@@ -7,6 +7,7 @@ import { OpeningGate } from '@/components/universe/opening-gate';
 import { ScheduledGiftPage } from '@/components/universe/scheduled-gift-page';
 import { RabiaCountdown } from '@/components/universe/rabia-countdown';
 import { RabiaEntry } from '@/components/universe/rabia-entry';
+import { VisitTracker } from '@/components/universe/visit-tracker';
 import { getUniverseBySlug, getUniverseTeaserBySlug, hasOpeningAccess, hasPasswordAccess, isPasswordProtectedUniverse } from '@/lib/universe/repository';
 import { accessCookieName, openingCookieName } from '@/lib/universe/access';
 
@@ -54,5 +55,5 @@ export default async function UniversePage({ params }: UniversePageProps) {
   if (universe.hostingExpiresAt && new Date(universe.hostingExpiresAt).getTime() <= Date.now()) notFound();
 
   const experience = <UniverseExperience universe={universe} />;
-  return <>{countdown}{isRabiaPage ? <RabiaEntry>{experience}</RabiaEntry> : experience}</>;
+  return <>{countdown}<VisitTracker slug={slug} />{isRabiaPage ? <RabiaEntry>{experience}</RabiaEntry> : experience}</>;
 }

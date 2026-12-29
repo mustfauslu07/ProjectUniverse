@@ -13,6 +13,7 @@ type UniverseRow = {
   locale: 'tr' | 'en'; status: 'draft' | 'published' | 'archived';
   access_mode: 'unlisted' | 'password'; hosting_expires_at: string | null;
   release_at: string | null; link_expires_at: string | null; updated_at: string;
+  last_visited_at: string | null;
 };
 type Reply = { id: string; universe_id: string; sender_name: string; message: string; media_asset_id: string | null; media_kind: 'photo' | 'audio' | null; created_at: string; universe_title: string; public_slug: string | null };
 type Props = { universes: UniverseRow[]; replies: Reply[]; siteUrl: string; senderName: string; locale?: 'tr' | 'en' };
@@ -75,6 +76,7 @@ export function DashboardUniverseList({ universes, replies, siteUrl, senderName 
                 {universe.status === 'published' && universe.public_slug ? <p>Bağlantı: <Link href={`/u/${encodeURIComponent(universe.public_slug)}`}>/u/{universe.public_slug} ↗</Link></p> : <p>/{universe.slug}</p>}
                 {tab === 'scheduled' && universe.release_at ? <p className="pu-scheduled-note">Açılacağı an: {new Date(universe.release_at).toLocaleString('tr-TR', { timeZone: 'Europe/Istanbul' })}</p> : null}
                 {universe.hosting_expires_at ? <p className="dashboard-expiry-note">{hostingExpired ? 'Yayın süresi doldu' : 'Yayın bitişi'}: {new Date(universe.hosting_expires_at).toLocaleDateString('tr-TR', { timeZone: 'Europe/Istanbul' })}{!hostingExpired && days !== null ? ` · ${days} gün kaldı` : ''}</p> : null}
+                <p className="dashboard-expiry-note">Son site ziyareti: {universe.last_visited_at ? new Date(universe.last_visited_at).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Istanbul' }) : 'Henüz ziyaret kaydı yok'}</p>
                 <PublishControls universeId={universe.id} status={universe.status} hostingExpired={hostingExpired} releaseAt={universe.release_at} />
                 {universe.status === 'published' && universe.public_slug && tab !== 'scheduled' ? <UniverseShareTools title={universe.title} publicSlug={universe.public_slug} siteUrl={siteUrl} accessMode={universe.access_mode} locale={universe.locale} senderName={senderName} /> : null}
                 <UniverseManagementActions universeId={universe.id} status={universe.status} linkExpiresAt={universe.link_expires_at} />
