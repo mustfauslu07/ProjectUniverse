@@ -8,6 +8,6 @@ export const metadata = {
 };
 
 export default async function RabiaEditorPage() {
-  await requireAdminContext();
+  await requireAdminContext('/rabia-editor');
   return <UniverseStudio rabiaMode />;
 }

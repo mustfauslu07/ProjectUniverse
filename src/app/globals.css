@@ -3456,6 +3456,7 @@ img { max-width:100%; }
 .journal-wish-cake.is-blown .journal-cake-candles i:after{top:-17px;left:1px;width:7px;height:15px;border-radius:50%;background:radial-gradient(ellipse,#d9d5d0aa 0%,#a8a4a077 35%,transparent 72%);filter:blur(2px);animation:journal-smoke-rise 1.6s ease-out both}
 @keyframes journal-smoke-rise{to{opacity:0;transform:translateY(-22px) scale(2.2)}}
 .journal-wish-scene{padding-top:22px;padding-bottom:34px}
+.journal-wish-scene .journal-new-cake-button{display:inline-block;margin:2px auto 20px}
 .journal-wish-scene h2{margin-bottom:6px}
 .journal-wish-scene>p{max-width:520px;margin:0 auto 20px;color:rgba(238,227,210,.76);font:400 18px/1.7 'Cormorant Garamond',serif}
 .journal-fireworks-scene{position:relative;min-height:560px}

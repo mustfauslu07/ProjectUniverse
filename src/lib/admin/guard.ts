@@ -4,11 +4,11 @@ import { notFound, redirect } from 'next/navigation';
 import { createAdminSupabaseClient } from '@/lib/supabase/admin';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 
-export async function requireAdminContext() {
+export async function requireAdminContext(nextPath = '/admin') {
   const supabase = await createServerSupabaseClient();
   const { data: { user }, error } = await supabase.auth.getUser();
 
-  if (error || !user) redirect('/auth?next=%2Fadmin');
+  if (error || !user) redirect(`/auth?next=${encodeURIComponent(nextPath)}`);
 
   const allowedUserIds = (process.env.ADMIN_USER_IDS ?? '')
     .split(',')
