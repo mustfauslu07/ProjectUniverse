@@ -66,6 +66,7 @@ const letterRSparkPoints = [
 
 export function MemoryJournalExperience({ universe }: ExperienceProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const preloadedPhotosRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const pagesRef = useRef<HTMLElement>(null);
   const turnTimerRef = useRef<number | null>(null);
   const touchStartXRef = useRef<number | null>(null);
@@ -93,6 +94,27 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
   const memorySpreadCount = Math.ceil(memories.length / pageSize);
   const finalPage = memorySpreadCount + 1;
   const fireworksCount = Math.max(8, Math.min(100, Math.round(universe.birthdayFireworksCount ?? 32)));
+
+  // Warm the next visible spread while the current one is being read.
+  // Requests use the existing same-origin media route, preserving its access checks.
+  useEffect(() => {
+    if (!opened || bookPage >= finalPage) return;
+
+    const nextPage = Math.min(finalPage - 1, bookPage + 1);
+    const firstMemoryIndex = (nextPage - 1) * pageSize;
+    const nextMemories = memories.slice(firstMemoryIndex, firstMemoryIndex + pageSize);
+
+    for (const memory of nextMemories) {
+      const photoUrl = memory.photo;
+      if (!photoUrl || preloadedPhotosRef.current.has(photoUrl)) continue;
+
+      const image = new window.Image();
+      image.decoding = 'async';
+      image.fetchPriority = 'low';
+      preloadedPhotosRef.current.set(photoUrl, image);
+      image.src = photoUrl;
+    }
+  }, [opened, bookPage, finalPage, pageSize, memories]);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 640px)');
@@ -183,7 +205,14 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
     }
 
     const photo = memory.photo ? (
-      <img src={memory.photo} alt={memory.photoAlt || memory.title} loading="lazy" draggable={false} />
+      <img
+        src={memory.photo}
+        alt={memory.photoAlt || memory.title}
+        loading="eager"
+        decoding="async"
+        fetchPriority={interactive ? 'high' : 'low'}
+        draggable={false}
+      />
     ) : <span className="journal-page-photo-placeholder" aria-hidden="true">✦</span>;
     const photoFrame = interactive ? (
       <button
