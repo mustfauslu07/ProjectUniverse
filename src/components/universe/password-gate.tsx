@@ -43,9 +43,9 @@ export function PasswordGate({ slug }: PasswordGateProps) {
 
       <div className={`password-gate-card${slug === 'demo-journal' ? ' is-rabia-edition' : ''}`}>
         <div className="password-gate-mark" aria-hidden="true">✦</div>
-        <span className="eyebrow">PRIVATE UNIVERSE</span>
-        <h1>Bu evren özel.</h1>
-        <p>Hikâyeyi görüntülemek için sahibinin paylaştığı şifreyi girin.</p>
+        <span className="eyebrow">{slug === 'demo-journal' ? 'MUSTAFA × RABİA' : 'PRIVATE UNIVERSE'}</span>
+        <h1>{slug === 'demo-journal' ? 'Bu hikâye bize özel.' : 'Bu evren özel.'}</h1>
+        <p>{slug === 'demo-journal' ? 'Devam etmek için yalnızca ikimizin bildiği şifreyi gir.' : 'Hikâyeyi görüntülemek için sahibinin paylaştığı şifreyi girin.'}</p>
         <form onSubmit={submit}>
           <label htmlFor="universe-access-password">Erişim şifresi</label>
           <input
@@ -60,7 +60,7 @@ export function PasswordGate({ slug }: PasswordGateProps) {
             autoFocus
           />
           <button type="submit" disabled={busy || password.length < 8}>
-            {busy ? 'Kontrol ediliyor…' : 'Evrene gir'}
+            {busy ? 'Kontrol ediliyor…' : (slug === 'demo-journal' ? 'Hikâyemize gir' : 'Evrene gir')}
           </button>
         </form>
         {error ? <p className="password-gate-error" role="alert">{error}</p> : null}
