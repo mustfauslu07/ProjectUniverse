@@ -23,6 +23,28 @@ type ExperienceStyle = CSSProperties & {
 const pageEffects: PageEffect[] = ['paper', 'cinema', 'soft', 'ink'];
 const PAGE_TURN_DURATIONS: Record<PageEffect, number> = { paper: 960, cinema: 840, soft: 1040, ink: 980 };
 
+function getYouTubeVideoId(value?: string): string | null {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value);
+    const host = url.hostname.replace(/^www\./, '').toLowerCase();
+    let videoId: string | null = null;
+
+    if (host === 'youtu.be') {
+      videoId = url.pathname.split('/').filter(Boolean)[0] ?? null;
+    } else if (['youtube.com', 'm.youtube.com', 'music.youtube.com', 'youtube-nocookie.com'].includes(host)) {
+      videoId = url.searchParams.get('v')
+        ?? url.pathname.match(/^\/(?:embed|shorts)\/([A-Za-z0-9_-]{11})/)?.[1]
+        ?? null;
+    }
+
+    return videoId && /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : null;
+  } catch {
+    return null;
+  }
+}
+
 const heartSparkPoints = [
   [0,-9],
   [0,-10],
@@ -66,6 +88,7 @@ const letterRSparkPoints = [
 
 export function MemoryJournalExperience({ universe }: ExperienceProps) {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const youtubeFrameRef = useRef<HTMLIFrameElement>(null);
   const preloadedPhotosRef = useRef<Map<string, HTMLImageElement>>(new Map());
   const pagesRef = useRef<HTMLElement>(null);
   const turnTimerRef = useRef<number | null>(null);
@@ -74,6 +97,9 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
   const [opened, setOpened] = useState(false);
   const [selectedMemory, setSelectedMemory] = useState<UniverseMemory | null>(null);
   const [soundOn, setSoundOn] = useState(false);
+  const [youtubeStarted, setYoutubeStarted] = useState(false);
+  const [youtubeReady, setYoutubeReady] = useState(false);
+  const [youtubeOrigin, setYoutubeOrigin] = useState('');
   const [bookPage, setBookPage] = useState(0);
   const [turning, setTurning] = useState<PageTurn | null>(null);
   const [isMobile, setIsMobile] = useState(false);
@@ -85,6 +111,20 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
     [universe.memories],
   );
   const isTr = universe.locale === 'tr';
+  const youtubeVideoId = getYouTubeVideoId(universe.musicUrl);
+  const youtubeEmbedUrl = youtubeVideoId && youtubeStarted && youtubeOrigin
+    ? 'https://www.youtube-nocookie.com/embed/' + youtubeVideoId + '?' + new URLSearchParams({
+        autoplay: '1',
+        controls: '0',
+        disablekb: '1',
+        enablejsapi: '1',
+        loop: '1',
+        origin: youtubeOrigin,
+        playlist: youtubeVideoId,
+        playsinline: '1',
+        rel: '0',
+      }).toString()
+    : null;
   const style = {
     '--journal-accent': universe.theme.accent,
     '--journal-bg': '#17130f',
@@ -126,6 +166,18 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
       }
     }
   }, [bookPage, finalPage, pageSize, memories]);
+
+  useEffect(() => {
+    setYoutubeOrigin(window.location.origin);
+  }, []);
+
+  useEffect(() => {
+    if (!youtubeStarted || !youtubeReady) return;
+    youtubeFrameRef.current?.contentWindow?.postMessage(
+      JSON.stringify({ event: 'command', func: soundOn ? 'playVideo' : 'pauseVideo', args: [] }),
+      '*',
+    );
+  }, [soundOn, youtubeReady, youtubeStarted]);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 640px)');
@@ -171,8 +223,13 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
     window.dispatchEvent(new Event('universe:start'));
     setBookPage(0);
     window.setTimeout(() => pagesRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 180);
-    if (universe.musicEnabled && universe.musicUrl && audioRef.current) {
-      try { await audioRef.current.play(); setSoundOn(true); } catch { setSoundOn(false); }
+    if (universe.musicEnabled && universe.musicUrl) {
+      if (youtubeVideoId) {
+        setYoutubeStarted(true);
+        setSoundOn(true);
+      } else if (audioRef.current) {
+        try { await audioRef.current.play(); setSoundOn(true); } catch { setSoundOn(false); }
+      }
     }
   };
 
@@ -196,6 +253,16 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
   };
 
   const toggleSound = async () => {
+    if (youtubeVideoId) {
+      const nextSoundOn = !soundOn;
+      setSoundOn(nextSoundOn);
+      youtubeFrameRef.current?.contentWindow?.postMessage(
+        JSON.stringify({ event: 'command', func: nextSoundOn ? 'playVideo' : 'pauseVideo', args: [] }),
+        '*',
+      );
+      return;
+    }
+
     const audio = audioRef.current;
     if (!audio) return;
     if (soundOn) { audio.pause(); setSoundOn(false); return; }
@@ -553,7 +620,22 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
           <p>{selectedMemory.body}</p>
         </section>
       ) : null}
-      {universe.musicUrl ? <audio ref={audioRef} src={universe.musicUrl} loop preload="none" /> : null}
+      {youtubeEmbedUrl ? (
+        <iframe
+          ref={youtubeFrameRef}
+          src={youtubeEmbedUrl}
+          title={isTr ? 'Arka plan müziği' : 'Background music'}
+          width={200}
+          height={200}
+          allow="autoplay; encrypted-media"
+          referrerPolicy="strict-origin-when-cross-origin"
+          onLoad={() => setYoutubeReady(true)}
+          aria-hidden="true"
+          tabIndex={-1}
+          style={{ position: 'fixed', left: -220, top: 0, width: 200, height: 200, opacity: 0, pointerEvents: 'none', border: 0 }}
+        />
+      ) : null}
+      {universe.musicUrl && !youtubeVideoId ? <audio ref={audioRef} src={universe.musicUrl} loop preload="none" /> : null}
     </main>
     {birthdayStep === 'fireworks' && typeof document !== 'undefined' ? createPortal(
       <div className="journal-fireworks journal-fireworks-fullscreen" aria-hidden="true">
