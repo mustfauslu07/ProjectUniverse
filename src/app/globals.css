@@ -4267,7 +4267,7 @@ img { max-width:100%; }
   pointer-events: none;
 }
 .password-gate-shell.is-rabia-edition .password-gate-card>* { position: relative; z-index: 1; }
-.password-gate-mark { color: #e6c99d; text-shadow: 0 0 24px rgba(230,201,157,.42); }
+.password-gate-shell.is-rabia-edition .password-gate-mark { color: #e6c99d; text-shadow: 0 0 24px rgba(230,201,157,.42); }
 .password-gate-shell.is-rabia-edition .password-gate-card h1 { color: #f5e9e3; font-size: 47px; }
 .password-gate-shell.is-rabia-edition .password-gate-card>p { color: rgba(240,224,218,.69); }
 .password-gate-shell.is-rabia-edition .password-gate-card label { color: #e5c99e; }
