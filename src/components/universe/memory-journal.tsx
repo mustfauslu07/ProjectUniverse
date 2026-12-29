@@ -95,26 +95,37 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
   const finalPage = memorySpreadCount + 1;
   const fireworksCount = Math.max(8, Math.min(100, Math.round(universe.birthdayFireworksCount ?? 32)));
 
-  // Warm the next visible spread while the current one is being read.
-  // Requests use the existing same-origin media route, preserving its access checks.
+  // Start warming upcoming spreads as soon as this authorized journal mounts.
+  // The nearest spread gets high priority; one more spread is warmed quietly ahead.
+  // All requests still pass through the existing same-origin protected media route.
   useEffect(() => {
-    if (!opened || bookPage >= finalPage) return;
+    if (bookPage >= finalPage) return;
 
-    const nextPage = Math.min(finalPage - 1, bookPage + 1);
-    const firstMemoryIndex = (nextPage - 1) * pageSize;
-    const nextMemories = memories.slice(firstMemoryIndex, firstMemoryIndex + pageSize);
+    for (const [distance, priority] of [[1, 'high'], [2, 'low']] as const) {
+      const nextPage = Math.min(finalPage - 1, bookPage + distance);
+      if (nextPage <= bookPage) continue;
 
-    for (const memory of nextMemories) {
-      const photoUrl = memory.photo;
-      if (!photoUrl || preloadedPhotosRef.current.has(photoUrl)) continue;
+      const firstMemoryIndex = (nextPage - 1) * pageSize;
+      const nextMemories = memories.slice(firstMemoryIndex, firstMemoryIndex + pageSize);
 
-      const image = new window.Image();
-      image.decoding = 'async';
-      image.fetchPriority = 'low';
-      preloadedPhotosRef.current.set(photoUrl, image);
-      image.src = photoUrl;
+      for (const memory of nextMemories) {
+        const photoUrl = memory.photo;
+        if (!photoUrl) continue;
+
+        const existingImage = preloadedPhotosRef.current.get(photoUrl);
+        if (existingImage) {
+          if (priority === 'high') existingImage.fetchPriority = 'high';
+          continue;
+        }
+
+        const image = new window.Image();
+        image.decoding = 'async';
+        image.fetchPriority = priority;
+        preloadedPhotosRef.current.set(photoUrl, image);
+        image.src = photoUrl;
+      }
     }
-  }, [opened, bookPage, finalPage, pageSize, memories]);
+  }, [bookPage, finalPage, pageSize, memories]);
 
   useEffect(() => {
     const media = window.matchMedia('(max-width: 640px)');
@@ -195,6 +206,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
     memory: UniverseMemory | undefined,
     side: 'left' | 'right' | 'mobile',
     interactive = true,
+    photoPriority: 'high' | 'low' = interactive ? 'high' : 'low',
   ) => {
     if (!memory) {
       return (
@@ -210,7 +222,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
         alt={memory.photoAlt || memory.title}
         loading="eager"
         decoding="async"
-        fetchPriority={interactive ? 'high' : 'low'}
+        fetchPriority={photoPriority}
         draggable={false}
       />
     ) : <span className="journal-page-photo-placeholder" aria-hidden="true">✦</span>;
@@ -251,6 +263,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
     pageNumber: number,
     side: 'left' | 'right' | 'mobile',
     interactive = true,
+    photoPriority: 'high' | 'low' = interactive ? 'high' : 'low',
   ) => {
     if (pageNumber === 0) {
       if (side === 'mobile') {
@@ -318,7 +331,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
     }
 
     const memoryIndex = (pageNumber - 1) * pageSize + (side === 'right' ? 1 : 0);
-    return renderMemoryPage(memories[memoryIndex], side, interactive);
+    return renderMemoryPage(memories[memoryIndex], side, interactive, photoPriority);
   };
 
   const renderSpread = (pageNumber: number) => (
@@ -343,8 +356,8 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
         renderBookPage(turn.target, 'mobile', false)
       ) : (
         <>
-          {renderBookPage(turn.direction === 'next' ? bookPage : turn.target, 'left', false)}
-          {renderBookPage(turn.direction === 'next' ? turn.target : bookPage, 'right', false)}
+          {renderBookPage(turn.direction === 'next' ? bookPage : turn.target, 'left', false, 'high')}
+          {renderBookPage(turn.direction === 'next' ? turn.target : bookPage, 'right', false, 'high')}
         </>
       )}
     </div>
@@ -431,10 +444,10 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
               aria-hidden="true"
             >
               <div className="journal-leaf-face journal-leaf-front">
-                {renderBookPage(bookPage, leafFrontSide, false)}
+                {renderBookPage(bookPage, leafFrontSide, false, 'high')}
               </div>
               <div className="journal-leaf-face journal-leaf-back">
-                {renderBookPage(turning.target, leafBackSide, false)}
+                {renderBookPage(turning.target, leafBackSide, false, 'high')}
               </div>
             </div>
           ) : null}
