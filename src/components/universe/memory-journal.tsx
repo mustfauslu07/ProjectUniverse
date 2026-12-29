@@ -82,6 +82,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
     [universe.memories],
   );
   const isTr = universe.locale === 'tr';
+  const isRabiaEdition = universe.slug === 'demo-journal';
   const style = {
     '--journal-accent': universe.theme.accent,
     '--journal-bg': '#17130f',
@@ -326,11 +327,11 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
 
   return (
     <>
-    <main className="memory-journal" style={style} lang={universe.locale}>
+    <main className={`memory-journal${isRabiaEdition ? ' is-rabia-edition' : ''}`} style={style} lang={universe.locale}>
       <div className="journal-paper-noise" aria-hidden="true" />
       <header className="journal-header">
-        <a href="/" className="journal-brand">PROJECT UNIVERSE <span>✦</span></a>
-        <div>{isTr ? 'KÜÇÜK BİR ANI DEFTERİ' : 'A LITTLE BOOK OF MEMORIES'}</div>
+        <a href="/" className="journal-brand">{isRabiaEdition ? <>MUSTAFA <span>×</span> RABİA</> : <>PROJECT UNIVERSE <span>✦</span></>}</a>
+        <div>{isRabiaEdition ? (isTr ? 'BİZİM HİKÂYEMİZ' : 'OUR STORY') : (isTr ? 'KÜÇÜK BİR ANI DEFTERİ' : 'A LITTLE BOOK OF MEMORIES')}</div>
         {universe.musicUrl ? (
           <button type="button" onClick={toggleSound} disabled={!opened} aria-label={soundOn ? 'Mute music' : 'Play music'}>
             {soundOn ? (isTr ? 'Sesi kapat' : 'Sound off') : (isTr ? 'Sesi aç' : 'Sound on')}
