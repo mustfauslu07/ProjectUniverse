@@ -82,6 +82,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
     [universe.memories],
   );
   const isTr = universe.locale === 'tr';
+  const isRabiaEdition = universe.slug === 'demo-journal';
   const style = {
     '--journal-accent': universe.theme.accent,
     '--journal-bg': '#17130f',
@@ -225,7 +226,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
       if (side === 'mobile') {
         return (
           <article className="journal-book-page journal-book-page-mobile journal-frontispiece journal-frontispiece-right journal-frontispiece-mobile">
-            <span className="journal-page-overline">{isTr ? 'SİZİN HİKÂYENİZ' : 'YOUR STORY'}</span>
+            <span className="journal-page-overline">{isRabiaEdition ? (isTr ? 'BİZİM HİKÂYEMİZ' : 'OUR STORY') : (isTr ? 'SİZİN HİKÂYENİZ' : 'YOUR STORY')}</span>
             <div className="journal-frontispiece-seal" aria-hidden="true">✧</div>
             <h2>{universe.title}</h2>
             <p>{isTr
@@ -268,7 +269,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
             <span className="journal-page-overline">{isTr ? 'SEVGİYLE' : 'WITH LOVE'}</span>
             <h2>{universe.introLineOne} <em>{universe.introLineTwo}</em></h2>
             <p>{universe.meetingDate}</p>
-            <span className="journal-closing-signature">PROJECT UNIVERSE</span>
+            <span className="journal-closing-signature">{isRabiaEdition ? 'MUSTAFA × RABİA' : 'PROJECT UNIVERSE'}</span>
             <span className="journal-page-number">{String(finalPage * 2 + 2).padStart(2, '0')}</span>
           </article>
         );
@@ -326,11 +327,11 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
 
   return (
     <>
-    <main className="memory-journal" style={style} lang={universe.locale}>
+    <main className={`memory-journal${isRabiaEdition ? ' is-rabia-edition' : ''}`} style={style} lang={universe.locale}>
       <div className="journal-paper-noise" aria-hidden="true" />
       <header className="journal-header">
-        <a href="/" className="journal-brand">PROJECT UNIVERSE <span>✦</span></a>
-        <div>{isTr ? 'KÜÇÜK BİR ANI DEFTERİ' : 'A LITTLE BOOK OF MEMORIES'}</div>
+        <a href="/" className="journal-brand">{isRabiaEdition ? <>MUSTAFA <span>×</span> RABİA</> : <>PROJECT UNIVERSE <span>✦</span></>}</a>
+        <div>{isRabiaEdition ? (isTr ? 'BİZİM HİKÂYEMİZ' : 'OUR STORY') : (isTr ? 'KÜÇÜK BİR ANI DEFTERİ' : 'A LITTLE BOOK OF MEMORIES')}</div>
         {universe.musicUrl ? (
           <button type="button" onClick={toggleSound} disabled={!opened} aria-label={soundOn ? 'Mute music' : 'Play music'}>
             {soundOn ? (isTr ? 'Sesi kapat' : 'Sound off') : (isTr ? 'Sesi aç' : 'Sound on')}
@@ -372,7 +373,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
         aria-label={isTr ? 'Anı defteri sayfaları' : 'Memory book pages'}
       >
         <div className="journal-book-heading">
-          <span>{isTr ? 'BİRLİKTE BİRİKTİRDİKLERİMİZ' : 'THE MOMENTS WE KEEP'}</span>
+          <span>{isRabiaEdition ? (isTr ? 'BİRLİKTE BİRİKTİRDİKLERİMİZ' : 'THE MOMENTS WE KEEP') : (isTr ? 'BİRLİKTE BİRİKTİRDİKLERİMİZ' : 'THE MOMENTS WE KEEP')}</span>
           <p>{isTr ? 'Sayfaları çevirdikçe hikâyeniz yeniden canlanır.' : 'Turn each page and let your story come alive again.'}</p>
         </div>
 
