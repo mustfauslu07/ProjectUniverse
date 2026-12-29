@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createAdminSupabaseClient } from '@/lib/supabase/admin';
 import { accessCookieName } from '@/lib/universe/access';
+import { createRabiaPreviewSessionToken, rabiaPreviewCookieName, verifyRabiaPreviewPassword } from '@/lib/universe/rabia-preview-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,6 +55,29 @@ export async function POST(
 
   if (typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password, 'utf8') > 72) {
     return NextResponse.json({ error: 'Şifre 8–72 bayt arasında olmalıdır.' }, { status: 400, headers: noStoreHeaders() });
+  }
+
+  // Rabia's visual preview uses a branch-scoped, server-only credential.
+  // Production continues to verify against the Supabase password/session tables.
+  if (slug === 'demo-journal' && process.env.VERCEL_ENV === 'preview') {
+    if (!verifyRabiaPreviewPassword(password)) {
+      return NextResponse.json({ error: 'Şifre yanlış.' }, { status: 401, headers: noStoreHeaders() });
+    }
+
+    try {
+      const response = NextResponse.json({ ok: true }, { headers: noStoreHeaders() });
+      response.cookies.set(rabiaPreviewCookieName, createRabiaPreviewSessionToken(), {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/',
+        maxAge: 60 * 60,
+      });
+      return response;
+    } catch (error) {
+      console.error('Rabia preview password verification is not configured:', error);
+      return NextResponse.json({ error: 'Önizleme erişimi şu anda yapılandırılmamış.' }, { status: 503, headers: noStoreHeaders() });
+    }
   }
 
   const forwardedFor = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
