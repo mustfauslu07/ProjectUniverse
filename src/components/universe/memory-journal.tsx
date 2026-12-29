@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, TouchEvent } from 'react';
 import { createPortal } from 'react-dom';
 import type { UniverseConfig, UniverseMemory } from '@/types/universe';
+import { RecipientReplyForm } from '@/components/universe/recipient-reply-form';
 
 interface ExperienceProps { universe: UniverseConfig }
 type PageDirection = 'next' | 'previous';
@@ -353,13 +354,14 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
           <aside className="journal-cover-birthday-panel" aria-label={isTr ? 'Doğum günü kutlaması' : 'Birthday celebration'}>
             <span className="journal-cover-birthday-eyebrow">{isTr ? '30 ARALIK · SENİN GÜNÜN' : 'DECEMBER 30 · YOUR DAY'}</span>
             <h2>{isTr ? 'İyi ki doğdun, Rabia.' : 'Happy birthday, Rabia.'}</h2>
-            <div className="journal-cake journal-cover-cake" role="img" aria-label={isTr ? 'Çilekli kremalı doğum günü pastası ve yanan mumlar' : 'Strawberry cream birthday cake with lit candles'}>
+            <div className="journal-cake journal-cover-cake is-bitten" role="img" aria-label={isTr ? 'Bir lokması ısırılmış, mumları yanan çilekli doğum günü pastası' : 'Strawberry birthday cake with a bite taken out and lit candles'}>
               <div className="journal-cake-candles"><i/><i/><i/></div>
               <div className="journal-cake-top"/>
               <div className="journal-cake-icing"/>
               <div className="journal-cake-body"><span className="journal-cake-berry">●</span><span className="journal-cake-berry">●</span><span className="journal-cake-berry">●</span></div>
               <div className="journal-cake-plate"/>
             </div>
+            <p className="journal-cake-joke">{isTr ? 'Dayanamadım, bir lokma ısırdım.' : 'I couldn’t resist taking a bite.'}</p>
             <p>{universe.birthdayMessage?.trim() || (isTr ? 'Dilerim birlikte daha nice güzel anı biriktiririz.' : 'Here is to many more beautiful memories together.')}</p>
             <span className="journal-cover-birthday-signature">{isTr ? '— Mustafa' : '— Mustafa'}</span>
           </aside>
@@ -481,6 +483,14 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
           <h2>{isTr ? 'İyi ki doğdun, Rabia.' : 'Happy birthday, Rabia.'}</h2>
           <p>{isTr ? 'Daha yazılacak çok güzel sayfamız var.' : 'We still have so many beautiful pages to write.'}</p>
           <button type="button" className="journal-birthday-next" onClick={() => setBirthdayStep(null)}>{isTr ? 'Anı defterine dön' : 'Return to the journal'} <i>↺</i></button>
+          {universe.recipientRepliesEnabled ? (
+            <RecipientReplyForm
+              slug={universe.slug}
+              prompt={universe.recipientReplyPrompt ?? (isTr ? 'Peki, sürprizimi nasıl buldun?' : 'So, how did you like your surprise?')}
+              locale={universe.locale}
+              playfulSubmit={universe.slug === 'demo-journal'}
+            />
+          ) : null}
         </section>
       ) : null}
 

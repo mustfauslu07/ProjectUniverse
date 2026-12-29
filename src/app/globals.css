@@ -3631,3 +3631,124 @@ img { max-width:100%; }
 @media (prefers-reduced-motion: reduce) {
   .rabia-welcome-card { animation: none; }
 }
+
+
+/* Rabia's playful first impression: one little bite from Mustafa. */
+.journal-cover-cake.is-bitten .journal-cake-top {
+  clip-path: polygon(0 0, 100% 0, 100% 33%, 92% 37%, 96% 49%, 84% 51%, 88% 65%, 74% 67%, 78% 82%, 63% 80%, 66% 100%, 0 100%);
+}
+.journal-cover-cake.is-bitten .journal-cake-icing {
+  clip-path: polygon(0 0, 100% 0, 100% 29%, 91% 34%, 96% 48%, 83% 51%, 88% 66%, 73% 68%, 77% 100%, 0 100%);
+}
+.journal-cover-cake.is-bitten .journal-cake-body {
+  clip-path: polygon(0 0, 72% 0, 76% 5%, 80% 2%, 83% 12%, 87% 8%, 91% 19%, 95% 16%, 100% 31%, 100% 100%, 0 100%);
+}
+.journal-cover-cake.is-bitten::after {
+  content: "";
+  position: absolute;
+  z-index: 7;
+  top: 93px;
+  right: 29px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f0d4b7;
+  box-shadow: 13px 9px 0 -2px #e5b99a, 22px -2px 0 -3px #f8e8d2, 5px 20px 0 -3px #c98f78;
+  pointer-events: none;
+}
+.journal-cake-joke {
+  margin: -2px auto 4px !important;
+  color: #d8b68c !important;
+  font: italic 17px/1.45 'Cormorant Garamond', serif !important;
+  letter-spacing: .015em;
+}
+.journal-cover-birthday-panel .journal-cake-joke + p {
+  margin-top: 5px;
+}
+
+/* Small, warm feedback card and a mischievous send button. */
+.pu-reply-prank {
+  max-width: 760px;
+  margin: 68px auto 90px;
+  padding: clamp(25px, 5vw, 48px);
+  text-align: center;
+  border-color: rgba(231, 201, 140, .28);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(231, 201, 140, .11), transparent 62%),
+    linear-gradient(150deg, rgba(235, 214, 179, .055), rgba(255, 255, 255, .015));
+  box-shadow: 0 24px 80px rgba(0, 0, 0, .22);
+}
+.pu-reply-prank > .eyebrow {
+  color: #d9bd8e;
+  letter-spacing: .22em;
+}
+.pu-reply-prank h3 {
+  margin: 14px auto 24px;
+  font-size: clamp(30px, 5vw, 44px);
+}
+.pu-reply-prank form {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  text-align: left;
+}
+.pu-reply-prank-message {
+  display: grid;
+  gap: 9px;
+  color: rgba(238, 228, 211, .78);
+  font-size: 11px;
+}
+.pu-reply-prank-message textarea {
+  min-height: 128px;
+  border-color: rgba(231, 201, 140, .28);
+  background: rgba(3, 4, 10, .34);
+  font: 400 16px/1.65 'Cormorant Garamond', serif;
+}
+.pu-reply-prank-zone {
+  position: relative;
+  display: flex;
+  grid-column: 1 / -1;
+  min-height: 82px;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+.pu-reply-prank-zone button {
+  min-width: min(250px, 78vw);
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid rgba(231, 201, 140, .55);
+  border-radius: 2px;
+  background: linear-gradient(135deg, rgba(231, 201, 140, .2), rgba(231, 201, 140, .08));
+  color: #f0dfbd;
+  font-size: 11px;
+  letter-spacing: .12em;
+  cursor: pointer;
+  transition: transform .22s cubic-bezier(.2, .85, .25, 1), background .2s ease, box-shadow .2s ease;
+}
+.pu-reply-prank-zone button:hover {
+  background: rgba(231, 201, 140, .19);
+  box-shadow: 0 0 24px rgba(231, 201, 140, .13);
+}
+.pu-reply-prank-zone button:focus-visible {
+  outline: 2px solid #e7c98c;
+  outline-offset: 4px;
+}
+.pu-reply-prank-hint {
+  display: block;
+  margin-top: 3px;
+  color: rgba(236, 225, 207, .54);
+  font-size: 10px;
+  text-align: center;
+}
+.pu-reply-prank-success {
+  max-width: 760px;
+  margin: 68px auto 90px;
+}
+@media (max-width: 560px) {
+  .pu-reply-prank { margin: 44px auto 60px; }
+  .pu-reply-prank-zone { min-height: 76px; }
+  .pu-reply-prank-zone button { min-width: min(220px, 74vw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pu-reply-prank-zone button { transition: none; }
+}
