@@ -483,7 +483,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
           <h2>{isTr ? 'İyi ki doğdun, Rabia.' : 'Happy birthday, Rabia.'}</h2>
           <p>{isTr ? 'Daha yazılacak çok güzel sayfamız var.' : 'We still have so many beautiful pages to write.'}</p>
           <button type="button" className="journal-birthday-next" onClick={() => setBirthdayStep(null)}>{isTr ? 'Anı defterine dön' : 'Return to the journal'} <i>↺</i></button>
-          {universe.recipientRepliesEnabled ? (
+          {universe.recipientRepliesEnabled && universe.slug === 'demo-journal' ? (
             <RecipientReplyForm
               slug={universe.slug}
               prompt={universe.recipientReplyPrompt ?? (isTr ? 'Peki, sürprizimi nasıl buldun?' : 'So, how did you like your surprise?')}

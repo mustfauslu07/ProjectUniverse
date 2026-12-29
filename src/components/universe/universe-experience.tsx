@@ -70,7 +70,7 @@ export function UniverseExperience({ universe }: UniverseExperienceProps) {
     >
       {experience}
       {extrasUnlocked ? <UniverseMediaExtras universe={universe} /> : null}
-      {extrasUnlocked && universe.recipientRepliesEnabled && universe.experience !== 'memory-journal' ? (
+      {extrasUnlocked && universe.recipientRepliesEnabled && universe.slug !== 'demo-journal' ? (
         <RecipientReplyForm
           slug={universe.slug}
           prompt={universe.recipientReplyPrompt ?? ''}
