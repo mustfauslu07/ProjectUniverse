@@ -96,7 +96,9 @@ export async function POST(
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
     path: '/',
-    maxAge: 60 * 60,
+    // Rabia can enter the password early and keep the countdown open until midnight.
+    // The database grants the matching session the same 24-hour lifetime.
+    maxAge: slug === 'demo-journal' ? 60 * 60 * 24 : 60 * 60,
   });
   return response;
 }
