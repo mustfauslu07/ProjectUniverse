@@ -3752,3 +3752,63 @@ img { max-width:100%; }
 @media (prefers-reduced-motion: reduce) {
   .pu-reply-prank-zone button { transition: none; }
 }
+
+
+/* Rabia's book cover: a single centered book, no birthday panel beside it. */
+.journal-cover-layout {
+  width: 100%;
+  grid-template-columns: minmax(0, 430px);
+  justify-content: center;
+  justify-items: center;
+  gap: 0;
+}
+.journal-cover-book {
+  width: min(430px, 84vw);
+  margin-inline: auto;
+}
+.journal-cover-ornament {
+  display: grid;
+  width: 100%;
+  align-self: stretch;
+  place-items: center;
+  text-align: center;
+}
+.journal-cover-book > small {
+  width: 100%;
+  text-align: center;
+}
+.journal-book-caption {
+  width: 100%;
+  margin-inline: auto;
+  text-align: center;
+}
+
+/* The bitten cake only appears in the candle scene. */
+.journal-wish-cake.is-bitten .journal-cake-top {
+  clip-path: polygon(0 0, 100% 0, 100% 33%, 92% 37%, 96% 49%, 84% 51%, 88% 65%, 74% 67%, 78% 82%, 63% 80%, 66% 100%, 0 100%);
+}
+.journal-wish-cake.is-bitten .journal-cake-icing {
+  clip-path: polygon(0 0, 100% 0, 100% 29%, 91% 34%, 96% 48%, 83% 51%, 88% 66%, 73% 68%, 77% 100%, 0 100%);
+}
+.journal-wish-cake.is-bitten .journal-cake-body {
+  clip-path: polygon(0 0, 72% 0, 76% 5%, 80% 2%, 83% 12%, 87% 8%, 91% 19%, 95% 16%, 100% 31%, 100% 100%, 0 100%);
+}
+.journal-wish-cake.is-bitten::after {
+  content: "";
+  position: absolute;
+  z-index: 7;
+  top: 93px;
+  right: 29px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f0d4b7;
+  box-shadow: 13px 9px 0 -2px #e5b99a, 22px -2px 0 -3px #f8e8d2, 5px 20px 0 -3px #c98f78;
+  pointer-events: none;
+}
+@media (max-width: 820px) {
+  .journal-cover-layout { grid-template-columns: minmax(0, 430px); }
+}
+@media (max-width: 480px) {
+  .journal-cover-layout { grid-template-columns: minmax(0, 100%); }
+}

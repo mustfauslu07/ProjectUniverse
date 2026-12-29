@@ -5,10 +5,18 @@ import { useRef, useState, type FormEvent, type PointerEvent as ReactPointerEven
 type Props = { slug: string; prompt: string; locale: 'tr' | 'en'; playfulSubmit?: boolean };
 
 const PRANK_OFFSETS = [
-  { x: -42, y: -10 },
-  { x: 42, y: 12 },
-  { x: -26, y: 14 },
-  { x: 28, y: -8 },
+  { x: -92, y: -14 },
+  { x: 108, y: 18 },
+  { x: -154, y: 28 },
+  { x: 148, y: -26 },
+  { x: -58, y: 34 },
+  { x: 76, y: -38 },
+  { x: -176, y: -8 },
+  { x: 172, y: 12 },
+  { x: -124, y: -32 },
+  { x: 132, y: 30 },
+  { x: -82, y: 8 },
+  { x: 96, y: -18 },
 ] as const;
 
 export function RecipientReplyForm({ slug, prompt, locale, playfulSubmit = false }: Props) {
@@ -80,7 +88,6 @@ export function RecipientReplyForm({ slug, prompt, locale, playfulSubmit = false
           <button type="submit" disabled={busy}>{busy ? (tr ? 'Gönderiliyor…' : 'Sending…') : (tr ? 'Cevabımı gönder' : 'Send my reply')}</button>
         )}
       </form>
-      {playfulSubmit && tr ? <small className="pu-reply-prank-hint">Gönder butonu biraz nazlı, ama sonunda pes edecek. 😄</small> : null}
       {error ? <p className="pu-opening-error" role="alert">{error}</p> : null}
       {!playfulSubmit ? <small className="pu-reply-privacy">{tr ? 'Yanıtın yalnızca hediyeyi hazırlayan hesap sahibine gönderilir.' : 'Your reply is sent privately to the gift creator.'}</small> : null}
     </section>
