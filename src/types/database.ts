@@ -82,6 +82,11 @@ export type Database = {
         { id?: string; universe_id: string; owner_id: string; sender_name?: string; message?: string; media_asset_id?: string | null; media_kind?: 'photo' | 'audio' | null; created_at?: string },
         never
       >;
+      universe_visits: Table<
+        { id: string; universe_id: string; owner_id: string; visitor_session_hash: string; visited_at: string },
+        never,
+        never
+      >;
       universe_revisions: Table<
         { id: string; universe_id: string; owner_id: string; snapshot: Json; created_at: string },
         never, never
@@ -105,6 +110,7 @@ export type Database = {
       save_universe_media_settings: { Args: { p_universe_id: string; p_music_playlist: Json; p_voice_message_url: string }; Returns: undefined };
       authorize_universe_reply: { Args: { p_public_slug: string; p_access_token_hash: string | null; p_opening_token_hash: string | null; p_ip_hash: string }; Returns: Json };
       set_universe_voice_asset: { Args: { p_universe_id: string; p_asset_id: string | null }; Returns: undefined };
+      record_universe_visit: { Args: { p_public_slug: string; p_access_token_hash: string | null; p_opening_token_hash: string | null; p_visitor_session_hash: string }; Returns: boolean };
       get_universe_voice_media_path: { Args: { p_public_slug: string; p_access_token_hash: string | null; p_opening_token_hash: string | null }; Returns: string };
       has_universe_password_access: { Args: { p_public_slug: string; p_session_token_hash: string }; Returns: boolean };
       has_universe_opening_access: { Args: { p_public_slug: string; p_session_token_hash: string }; Returns: boolean };
