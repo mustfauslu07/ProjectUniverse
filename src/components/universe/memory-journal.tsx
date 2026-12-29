@@ -332,6 +332,24 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
     </div>
   );
 
+  // Keep the destination spread underneath the turning leaf.
+  // The exposed page is visible throughout the animation, not only after it ends.
+  const renderTurningBaseSpread = (turn: PageTurn) => (
+    <div
+      className={`journal-book-spread ${isMobile ? 'is-mobile' : ''}`}
+      aria-hidden="true"
+    >
+      {isMobile ? (
+        renderBookPage(turn.target, 'mobile', false)
+      ) : (
+        <>
+          {renderBookPage(turn.direction === 'next' ? bookPage : turn.target, 'left', false)}
+          {renderBookPage(turn.direction === 'next' ? turn.target : bookPage, 'right', false)}
+        </>
+      )}
+    </div>
+  );
+
   const handleTouchStart = (event: TouchEvent<HTMLDivElement>) => {
     touchStartXRef.current = event.touches[0]?.clientX ?? null;
   };
@@ -405,7 +423,7 @@ export function MemoryJournalExperience({ universe }: ExperienceProps) {
           aria-label={isTr ? 'Sayfayı çevirmek için sağ veya sol ok tuşlarını kullanın' : 'Use left and right arrow keys to turn pages'}
         >
           <div className="journal-book-pages-stack" aria-hidden="true"><i /><i /><i /><i /></div>
-          {renderSpread(bookPage)}
+          {turning ? renderTurningBaseSpread(turning) : renderSpread(bookPage)}
 
           {turning ? (
             <div
