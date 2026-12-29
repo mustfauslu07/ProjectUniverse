@@ -39,8 +39,9 @@ export function PasswordGate({ slug }: PasswordGateProps) {
   };
 
   return (
-    <main className="password-gate-shell">
-      <div className="password-gate-card">
+    <main className={`password-gate-shell${slug === 'demo-journal' ? ' is-rabia-edition' : ''}`}>
+
+      <div className={`password-gate-card${slug === 'demo-journal' ? ' is-rabia-edition' : ''}`}>
         <div className="password-gate-mark" aria-hidden="true">✦</div>
         <span className="eyebrow">PRIVATE UNIVERSE</span>
         <h1>Bu evren özel.</h1>
